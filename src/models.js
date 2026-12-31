@@ -1,6 +1,6 @@
 // Every prop, vehicle and moving obstacle, built from simple shapes. Vehicles face +x.
 import * as THREE from 'three';
-import { Batch, box, cyl, sph, cone, ico, cloneOf } from './gfx.js';
+import { Batch, rbox as box, cyl, sph, cone, ico, cloneOf } from './gfx.js';
 import { INKC, painted } from './textures.js';
 const H = Math.PI / 2, TINT = ['#ff5a4f', '#3aa0ff', '#ffc62e', '#4fd17a', '#b06bff', '#ff8ad0'];
 const wheels = (b, xs, z, r = 0.42) => { for (const x of xs) for (const s of [-1, 1]) { b.add(cyl(r, r, 0.3), '#2c2438', x, r, s * z, { r: [H, 0, 0] }); b.add(cyl(r * 0.5, r * 0.5, 0.34, 10), '#dfe4ee', x, r, s * z, { r: [H, 0, 0], ink: false }); } };
@@ -75,7 +75,7 @@ O.officerHead = b => { const c = '#c98a5b'; b.add(new THREE.CapsuleGeometry(0.27
   b.add(sph(0.075, 10, 8), c, 0, 0.26, 0.31); b.add(cyl(0.3, 0.27, 0.14, 18), '#2f3a63', 0, 0.55, 0); b.add(cyl(0.38, 0.31, 0.16, 18), '#2f3a63', 0, 0.68, -0.02); b.add(new THREE.CylinderGeometry(0.33, 0.35, 0.05, 18, 1, false, -H, Math.PI), INKC, 0, 0.5, 0.1); b.add(sph(0.065, 8, 6), '#ffd02e', 0, 0.62, 0.32); };
 const bank = new Map();
 export const draw = (b, kind, tint = 0, o) => (V[kind] || O[kind])(b, V[kind] ? tint : o); // adds one to a bigger batch
-export function model(kind, o, tint = 0) { const V1 = o?.r || o?.hx ? null : V[kind], k = kind + (V1 ? (['car', 'van', 'scooter'].includes(kind) ? tint : '') : o?.hx || o?.r || ''); let g = bank.get(k); if (!g) { const b = new Batch(); V1 ? V1(b, tint) : O[kind](b, o); bank.set(k, g = b.build()); } return cloneOf(g); }
+export function model(kind, o, tint = 0) { const V1 = o?.r || o?.hx ? null : V[kind], k = kind + (V1 ? (['car', 'van', 'scooter'].includes(kind) ? tint : '') : o?.hx || o?.r || ''); let g = bank.get(k); if (!g) { const b = new Batch(kind === 'cow' ? 'plain' : 'gloss'); V1 ? V1(b, tint) : O[kind](b, o); bank.set(k, g = b.build()); } return cloneOf(g); }
 
 export const TREE = {
   palm(b, t, i) { let x = 0; for (let k = 0; k < 5; k++) { b.add(cyl(0.2, 0.3, t.h / 5 + 0.08, 8), k % 2 ? '#c98b4e' : '#e0a765', x, (k + 0.5) * t.h / 5, 0, { t: 'bark', r: [0, 0, -0.06] }); x += 0.09; } for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + i; b.at(x, t.h - 0.1, 0, -a); b.add(sph(1, 8, 6), k % 2 ? '#1fb56a' : '#4bd884', 1.25, -0.35, 0, { s: [1.55, 0.13, 0.42], r: [0, 0, -0.45], t: 'felt' }); b.pop(); } for (let k = 0; k < 3; k++) b.add(sph(0.24, 8, 6), '#8a5528', x + Math.cos(k * 2) * 0.32, t.h - 0.32, Math.sin(k * 2) * 0.32); },

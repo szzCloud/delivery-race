@@ -16,7 +16,7 @@ function person() {
 const VERT = `#include <common>
 #include <fog_pars_vertex>
 attribute vec3 soft; attribute vec2 kind; attribute vec4 iA; attribute vec3 cSkin; attribute vec3 cShirt; attribute vec3 cPants;
-uniform float time; uniform vec2 res; uniform float w; varying vec3 vC;
+uniform float time; uniform vec2 res; uniform float w; varying vec3 vC; uniform vec3 uSun,uKey,uFill,uRim;
 mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
 void main(){
   vec3 p=position, n=normal, q=soft; float ph=iA.x*6.283, mood=iA.y, leap=iA.z, part=kind.x, limb=kind.y, t=time*(6.5+iA.x*2.)+ph;
@@ -33,18 +33,18 @@ void main(){
 #ifdef INK
   vec3 nn=normalize(mat3(viewMatrix)*(im*q)); float tt=min(w*2./res.y*gl_Position.w,.05*projectionMatrix[1][1]); gl_Position.xy+=nn.xy*vec2(projectionMatrix[0][0]/projectionMatrix[1][1],1.)*tt;
 #else
-  vec3 wn=normalize(im*n); vC*= dot(wn,normalize(vec3(.38,.86,.34)))>.12 ? 1. : .68;
+  vec3 wn=normalize(im*n); vec3 ey=normalize(cameraPosition-(instanceMatrix*vec4(p,1.)).xyz); vC=vC*(uKey*smoothstep(-.04,.3,dot(wn,uSun))+uFill*(.75+.4*wn.y))+vC*uRim*pow(clamp(1.-dot(wn,ey),0.,1.),2.5)*.7;
 #endif
 #include <fog_vertex>
 }`;
 const FRAG = `#include <common>
 #include <fog_pars_fragment>
-varying vec3 vC; uniform vec3 tint;
+varying vec3 vC; 
 void main(){
 #ifdef INK
  gl_FragColor=vec4(.021,.009,.045,1.);
 #else
- gl_FragColor=vec4(vC*tint,1.);
+ gl_FragColor=vec4(vC,1.);
 #endif
 #include <fog_fragment>
 #include <colorspace_fragment>
@@ -61,7 +61,7 @@ export class People {
   put(p, i) { M.compose(V.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.pitch || 0, p.yaw, p.spin || 0)), O.setScalar(p.size)); this.mesh[0].setMatrixAt(i, M); this.at.iA.setXYZW(i, p.k, p.mood, p.leap, 1); }
   // near(p): how far away someone is, for choosing who to draw
   update(dt, time, near, riders, say) {
-    this.time.value = time % 1000; if ((this.t -= dt) <= 0) { this.t = 0.3; this.shown = this.list.map(p => [near(p), p]).filter(e => e[0] < 120).sort((a, b) => a[0] - b[0]).slice(0, this.max).map(e => e[1]); this.shown.forEach((p, i) => { this.put(p, i); C.set(SKIN[(p.k * 97 | 0) % 5]); this.at.cSkin.setXYZ(i, C.r, C.g, C.b); C.set(p.shirt || SHIRT[(p.k * 331 | 0) % 12]); this.at.cShirt.setXYZ(i, C.r, C.g, C.b); C.set(PANTS[(p.k * 577 | 0) % 8]); this.at.cPants.setXYZ(i, C.r, C.g, C.b); }); for (const m of this.mesh) m.count = this.shown.length; for (const k in this.at) this.at[k].needsUpdate = true; this.mesh[0].instanceMatrix.needsUpdate = true; }
+    this.time.value = time % 1000; if ((this.t -= dt) <= 0) { this.t = 0.3; this.shown = this.list.map(p => [near(p), p]).filter(e => e[0] < 120).sort((a, b) => a[0] - b[0]).slice(0, this.max).map(e => e[1]); this.shown.forEach((p, i) => { this.put(p, i); C.set(SKIN[(p.k * 97 | 0) % 5]); this.at.cSkin.setXYZ(i, C.r, C.g, C.b); C.set(p.shirt || SHIRT[(p.k * 331 | 0) % 12]); this.at.cShirt.setXYZ(i, C.r, C.g, C.b); C.set(PANTS[(p.k * 577 | 0) % 8]); this.at.cPants.setXYZ(i, C.r, C.g, C.b); }); this.mesh[0].count = this.shown.length; this.mesh[1].count = Math.min(20, this.shown.length); for (const k in this.at) this.at[k].needsUpdate = true; this.mesh[0].instanceMatrix.needsUpdate = true; }
     let moved = false; for (const [i, p] of this.shown.entries()) if (p.road) {
       if (p.lt < 0) { for (const r of riders) { const dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz); if (d > 26 || Math.abs(r.y - p.y) > 2 || Math.abs(r.v) < 4) continue; const f = (dx * Math.sin(r.dir) + dz * Math.cos(r.dir)), l = dx * Math.cos(r.dir) - dz * Math.sin(r.dir); if (f > -1 && f / Math.abs(r.v) < 0.62 && Math.abs(l) < 3) { p.lt = 0; const way = p.out ?? (l > 0 ? 1 : -1), D = 3.2 + Math.random() * 1.6; p.lx = Math.cos(r.dir) * (l >= 0 ? 1 : -1) * D; p.lz = -Math.sin(r.dir) * (l >= 0 ? 1 : -1) * D; p.tw = way * (Math.random() < 0.5 ? 1 : -1); p.high = 2.4 + Math.random() * 1.8; say?.(p); break; } } }
       if (p.lt >= 0) { p.lt += dt; const u = p.lt / 0.85; moved = true; if (u < 1) { p.leap = Math.min(1, u * 6); p.x = p.x0 + p.lx * u; p.z = p.z0 + p.lz * u; p.y = p.y0 + 4 * p.high * u * (1 - u); p.spin = p.tw * u * 6.283; } else if (p.lt < 5.5) { p.leap = Math.max(0, 1 - (u - 1) * 4); p.spin = 0; p.y = p.y0; } else { const k = Math.min(1, (p.lt - 5.5) / 1.6); p.x = p.x0 + p.lx * (1 - k); p.z = p.z0 + p.lz * (1 - k); p.y = p.y0 + Math.abs(Math.sin(k * 16)) * 0.3; if (k >= 1) { p.lt = -1; p.y = p.y0; p.leap = 0; } } this.put(p, i); }

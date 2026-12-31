@@ -15,6 +15,7 @@ Scooter races through a small cartoon Mumbai, for up to six delivery riders on p
 
 - `src/track.js` the race circuits; `src/city.js` the free roaming city, traffic, train, route finding; `src/sim.js` riding, drifting, crashes, powers, AI riders
 - `src/main.js` rooms, races, comebacks, controls, screens; `src/net.js` and `src/relay.js` connections between players
+- The look: `src/shade.js` light and surfaces, `src/sky.js` skies and skylines, `src/post.js` bloom, contrast, colour and speed blur; the weathers are `MOODS` in `src/world.js`. A phone that can't keep up drops detail in the order of `STEPS` in `src/main.js`
 - `src/world.js`, `src/raceworld.js`, `src/town.js`, `src/people.js`, `src/fxs.js`, `src/rider.js`, `src/models.js`, `src/gfx.js`, `src/textures.js` graphics; `src/tex/` pictures
 - Traffic and the train depend only on the match clock, so every phone sees them in the same place. Each phone runs its own rider; the host's phone runs the AI riders and keeps score.
 - Raise `VERSION` in `src/net.js` when a change stops old and new copies from playing together.
