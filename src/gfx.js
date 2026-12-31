@@ -35,6 +35,7 @@ export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, 
 
 // Corner normals averaged over touching faces, so outlines stay closed on hard edges.
 export function smoothNormals(g) {
+  if (g.type === 'BoxGeometry') { const p = g.attributes.position, o = new Float32Array(p.count * 3), k = 1.25 / Math.sqrt(3); for (let i = 0; i < p.count; i++) o.set([Math.sign(p.getX(i)) * k, Math.sign(p.getY(i)) * k, Math.sign(p.getZ(i)) * k], i * 3); return o; } // most shapes are boxes, so take the quick way
   const p = g.attributes.position, n = g.attributes.normal, m = new Map(), key = i => `${Math.round(p.getX(i) * 500)},${Math.round(p.getY(i) * 500)},${Math.round(p.getZ(i) * 500)}`, out = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const k = key(i); let e = m.get(k); if (!e) m.set(k, e = { v: [0, 0, 0], seen: new Set() }); const s = `${n.getX(i).toFixed(1)},${n.getY(i).toFixed(1)},${n.getZ(i).toFixed(1)}`; if (!e.seen.has(s)) { e.seen.add(s); e.v[0] += n.getX(i); e.v[1] += n.getY(i); e.v[2] += n.getZ(i); } }
   for (let i = 0; i < p.count; i++) { const v = m.get(key(i)).v, l = Math.hypot(...v) || 1; out.set([v[0] / l * 1.25, v[1] / l * 1.25, v[2] / l * 1.25], i * 3); }

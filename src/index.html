@@ -41,13 +41,15 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
 #speed{font:22px/1 Lilita,sans-serif;margin-top:6px;text-shadow:0 2px 0 var(--ink),0 0 5px var(--ink)}#speed small{font-size:14px}
 #pos{position:absolute;left:calc(var(--sl) + 124px);top:calc(var(--st) + 2px);font-size:58px;line-height:1;color:#ffd02e;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}#pos b{font-weight:400}#pos span{font-size:26px}
 #splat{position:absolute;inset:0;background:radial-gradient(circle at 24% 34%,#ff2f8f 0 17%,transparent 18%),radial-gradient(circle at 66% 26%,#ffd21f 0 15%,transparent 16%),radial-gradient(circle at 50% 62%,#28c76f 0 19%,transparent 20%),radial-gradient(circle at 84% 60%,#8a4be8 0 14%,transparent 15%),radial-gradient(circle at 12% 74%,#1fa8ff 0 13%,transparent 14%),radial-gradient(circle at 40% 14%,#ff7a1a 0 10%,transparent 11%)}
-#lines{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,.3) 0 1.2deg,transparent 1.2deg 9deg);-webkit-mask:radial-gradient(circle at 50% 46%,transparent 42%,#000 85%);mask:radial-gradient(circle at 50% 46%,transparent 42%,#000 85%)}
+#lines{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,.62) 0 1.5deg,transparent 1.2deg 9deg);-webkit-mask:radial-gradient(circle at 50% 46%,transparent 42%,#000 85%);mask:radial-gradient(circle at 50% 46%,transparent 42%,#000 85%)}
 #pw{position:absolute;right:var(--sr);bottom:var(--sb);background:var(--ink);border-radius:12px;padding:8px 14px;font-size:14px;max-width:270px}#pw b{display:block;font:20px/1.1 Lilita,sans-serif;color:var(--yel)}
 #touch{position:fixed;inset:0;pointer-events:none}#touch button{position:absolute;pointer-events:auto;border-radius:50%;padding:0;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center}
 #pad{position:absolute;left:0;top:32%;bottom:0;width:46%;pointer-events:auto;touch-action:none}
 #bar{position:absolute;left:var(--sl);bottom:calc(var(--sb) + 14px);width:186px;height:84px;border-radius:42px;background:rgba(29,22,48,.4);border:3px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#fff;font:30px/1 Lilita,sans-serif}#bar i{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:#fff;border:4px solid var(--ink)}
 #tPunch{right:var(--sr);bottom:var(--sb);width:112px;height:112px;background:#ff4438;color:#fff;font-size:25px}
 #tPow{right:calc(var(--sr) + 122px);bottom:var(--sb);width:84px;height:84px;font-size:15px;line-height:1.05}#tPow.none{background:rgba(29,22,48,.4);color:#fff;border-color:rgba(255,255,255,.75)}
+#tPow{flex-direction:column}#tPow i{font:normal 34px/1 sans-serif}#tPow i:empty{display:none}#tPow.spin i{font-size:48px}#tPow:not(.none):not(.spin){animation:pop .5s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.09) rotate(3deg)}}@media(prefers-reduced-motion:reduce){#tPow{animation:none!important}}
+#mini.race{background:rgba(29,22,48,.35);border-color:transparent}
 #tDrift{right:calc(var(--sr) + 12px);bottom:calc(var(--sb) + 122px);width:80px;height:80px;background:#d8f1fa;font-size:16px}
 #menuBtn,#snd{position:fixed;top:var(--st);right:var(--sr);padding:9px 13px;font-size:16px;background:var(--paper)}#snd{right:calc(var(--sr) + 78px)}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:28px Lilita,sans-serif}
@@ -67,7 +69,7 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
   <div id="pw" hidden><b></b><span></span></div>
 </div>
 <div id="touch" hidden><div id="pad"></div><div id="bar" style="pointer-events:none"><span>◀</span><span>▶</span><i></i></div>
-  <button id="tPunch">Punch</button><button id="tPow" class="none" aria-label="Use your power">Power</button><button id="tDrift">Drift</button></div>
+  <button id="tPunch">Punch</button><button id="tPow" class="none" aria-label="Use your power"><i></i><span>Power</span></button><button id="tDrift">Drift</button></div>
 <button id="snd" hidden>Sound</button><button id="menuBtn" hidden>Leave</button>
 <div id="load">Building Mumbai…</div>
 

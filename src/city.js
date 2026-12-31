@@ -1,6 +1,8 @@
-// The city: a small Mumbai drawn as a grid of roads. Everything here is plain numbers, so every phone builds the same place.
+// The city: a small Mumbai drawn as a grid of roads, for the free-roaming games. Races use the circuits in track.js instead.
+// Everything here is plain numbers, so every phone builds the same place.
+import { tracks, mod } from './track.js';
 export const X = [-250, -150, -50, 50, 160, 260], Z = [-330, -220, -110, 0, 110, 220, 330];
-export const XW = [9, 6, 8.5, 6.5, 7, 6], ZW = [6, 7, 6, 8, 6, 7, 6], FOOT = 3.5, RAIL = 105, RAILW = 5;
+export const XW = [10, 7.4, 10, 7.8, 8.2, 7.2], ZW = [7.2, 8.2, 7.2, 9.2, 7.2, 8.2, 7.2], FOOT = 3.5, RAIL = 105, RAILW = 5;
 export const FLY = { x: -50, w: 4.4, z0: -204, z1: 96, ramp: 42, h: 6.4 };
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const reseed = n => { seed = n; }; export { rnd, clamp };
@@ -25,7 +27,7 @@ for (let z = FLY.z0 + 52; z < FLY.z1 - 40; z += 22) if (![-110, 0].some(q => Mat
 export const flyH = z => z <= FLY.z0 || z >= FLY.z1 ? 0 : FLY.h * smooth(Math.min(1, (z - FLY.z0) / FLY.ramp, (FLY.z1 - z) / FLY.ramp)); const smooth = t => t * t * (3 - 2 * t) * 0.5 + t * 0.5;
 export const maidan = blocks.find(b => b.style === 'maidan');
 const inR = (r, x, z, p = 0) => x > r.x0 - p && x < r.x1 + p && z > r.z0 - p && z < r.z1 + p;
-export function surface(x, z) { if (inR(maidan, x, z)) return 'grass'; for (let i = 0; i < 6; i++) if (Math.abs(x - X[i]) < XW[i]) return 'road'; for (let j = 0; j < 7; j++) if (Math.abs(z - Z[j]) < ZW[j] && !(j === 2 && x < X[1] && x > X[0]) && !(j === 4 && x > X[2] && x < X[3])) return 'road'; return 'foot'; }
+export function surface(x, z, a) { if (live.track) return a?.q && Math.abs(a.q.o) > a.q.w ? 'foot' : 'road'; if (inR(maidan, x, z)) return 'grass'; for (let i = 0; i < 6; i++) if (Math.abs(x - X[i]) < XW[i]) return 'road'; for (let j = 0; j < 7; j++) if (Math.abs(z - Z[j]) < ZW[j] && !(j === 2 && x < X[1] && x > X[0]) && !(j === 4 && x > X[2] && x < X[3])) return 'road'; return 'foot'; }
 
 // Things on the roads: boxes, ramps, potholes, speed breakers and cows, spread by a fixed roll of the dice.
 export const edges = [], boxes = [], ramps = [], holes = [], bumps = [], cows = []; seed = 4242;
@@ -45,13 +47,14 @@ for (const [n, e] of edges.entries()) {
 
 const rampH = (r, x, z) => { const u = (r.h ? x - r.x : z - r.z) * r.d, v = r.h ? z - r.z : x - r.x; return Math.abs(v) < r.w && Math.abs(u) < r.l ? r.y * (u + r.l) / (2 * r.l) : 0; };
 // Height of whatever is under someone who is currently at height y: road, plank ramp, or the flyover if they're up on it.
-export function ground(x, z, y = 0) {
+export function ground(x, z, y = 0, p = null) {
+  if (live.track) return live.track.ground(x, z, y, p);
   if (Math.abs(x - FLY.x) < FLY.w + 0.6 && z > FLY.z0 && z < FLY.z1) { const h = flyH(z); if (y > h - 0.9) return h; }
   for (const r of ramps) if (Math.abs(x - r.x) < 4 && Math.abs(z - r.z) < 4) { const h = rampH(r, x, z); if (h && y > h - 0.8) return h; } return 0;
 }
 // Pushes a circle out of walls. Returns the wall's direction, or null.
 export function collide(a, r = 0.65) {
-  let hit = null; const push = (nx, nz, d) => { a.x += nx * d; a.z += nz * d; hit = { x: nx, z: nz }; };
+  if (live.track) return live.track.collide(a, r); let hit = null; const push = (nx, nz, d) => { a.x += nx * d; a.z += nz * d; hit = { x: nx, z: nz }; };
   if (a.x < B0.x0 + r) push(1, 0, B0.x0 + r - a.x); if (a.x > B0.x1 - r) push(-1, 0, a.x - B0.x1 + r); if (a.z < B0.z0 + r) push(0, 1, B0.z0 + r - a.z); if (a.z > B0.z1 - r) push(0, -1, a.z - B0.z1 + r);
   const inFly = Math.abs(a.x - FLY.x) < FLY.w + r && a.z > FLY.z0 && a.z < FLY.z1;
   if (inFly) { const h = flyH(a.z), s = Math.sign(a.x - FLY.x) || 1, d = Math.abs(a.x - FLY.x);
@@ -61,7 +64,7 @@ export function collide(a, r = 0.65) {
   } for (const q of ramps) if (Math.abs(a.x - q.x) < 4.5 && Math.abs(a.z - q.z) < 4.5) { const h = rampH(q, a.x, a.z); if (h > 0.9 && a.y < h - 0.8) { const v = q.h ? a.z - q.z : a.x - q.x, w = Math.sign(v) || 1, d = q.w - Math.abs(v) + 0.05; q.h ? push(0, w, d) : push(w, 0, d); } }
   return hit;
 }
-export const inside = (x, z, p = 0) => x < B0.x0 || x > B0.x1 || z < B0.z0 || z > B0.z1 || solids.some(b => !b.pier && inR(b, x, z, p));
+export const inside = (x, z, p = 0, s0 = null, y = 0) => live.track ? live.track.inside(x, z, p, s0, y) : x < B0.x0 || x > B0.x1 || z < B0.z0 || z > B0.z1 || solids.some(b => !b.pier && inR(b, x, z, p));
 
 // Places a parcel can come from or go to
 const P = (name, i, j, h, side) => { const e = edges.find(q => q.a[0] === i && q.a[1] === j && q.h === h), off = side * (e.w + 0.6); return { name, x: h ? (X[i] + X[i + 1]) / 2 : X[i] + off, z: h ? Z[j] + off : (Z[j] + Z[j + 1]) / 2, face: h ? (side > 0 ? Math.PI : 0) : (side > 0 ? -Math.PI / 2 : Math.PI / 2) }; };
@@ -78,7 +81,7 @@ export function route(x, z, tx, tz, yaw = null) {
   for (;;) { let u = -1; for (let k = 0; k < 42; k++) if (!done[k] && D[k] < 1e9 && (u < 0 || D[k] < D[u])) u = k; if (u < 0) break; done[u] = 1; for (const [v, d] of nodes[u].n) if (D[u] + d < D[v]) { D[v] = D[u] + d; from[v] = u; } }
   const end = k => D[k] + Math.hypot(nodes[k].x - t.x, nodes[k].z - t.z); let k = end(T[0]) < end(T[1]) ? T[0] : T[1]; const pts = [[t.x, t.z]]; for (; k >= 0; k = from[k]) pts.unshift([nodes[k].x, nodes[k].z]); pts.unshift([s.x, s.z]); return lane(pts, x, z, tx, tz);
 }
-const off = (horiz, c) => horiz ? ZW[Z.indexOf(c)] * 0.45 : c === FLY.x ? 6.5 : XW[X.indexOf(c)] * 0.45;
+const off = (horiz, c) => horiz ? ZW[Z.indexOf(c)] * 0.45 : c === FLY.x ? 7.2 : XW[X.indexOf(c)] * 0.45;
 // Moves a centre line over to the left lane and rounds its corners.
 function lane(p, x, z, tx, tz) {
   p = p.filter((q, i) => !i || Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) > 0.5); if (p.length < 2) return [[x, z], [tx, tz]];
@@ -103,31 +106,24 @@ for (const [n, [i0, i1, j0, j1]] of REG.entries()) {
   pts.push(pts[0]); const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])); const len = cum[cum.length - 1], N = Math.max(2, Math.round(len / 105)), v = 7 + (n * 37 % 5) * 0.8, K = ['rickshaw', 'taxi', 'car', 'bus', 'rickshaw', 'scooter', 'van', 'taxi', 'doubledecker', 'rickshaw', 'car', 'handcart'];
   for (let k = 0; k < N; k++) { let kind = K[(k * 5 + n * 3) % K.length]; if (kind === 'handcart') kind = 'rickshaw'; cars.push({ id: cars.length, kind, tint: (rnd() * 6) | 0, pts, cum, len, v, s0: (k + rnd() * 0.45) * len / N, hx: SIZE[kind][0], hz: SIZE[kind][1], x: 0, z: 0, yaw: 0, seg: 0 }); }
 }
-// Race circuits: closed loops of road corners. Side streets are shut with boards.
-const TR = [['Marine Drive', 'Sea breeze, long straight', [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [2, 1], [2, 0], [1, 0]]], ['Flyover Dash', 'Over the top or underneath', [[2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [3, 5], [3, 4], [3, 3], [3, 2], [3, 1]]], ['Bandra Bends', 'Eight tight corners', [[0, 3], [0, 4], [0, 5], [0, 6], [1, 6], [1, 5], [2, 5], [2, 4], [1, 4], [1, 3]]], ['Local Line', 'Crosses the train tracks twice', [[3, 5], [3, 4], [3, 3], [3, 2], [3, 1], [4, 1], [4, 2], [5, 2], [5, 3], [5, 4], [4, 4], [4, 5]]]];
-function loop(n, o, r) { // a closed line along the loop, o(horizontal, c) to the left of the middle, with corners rounded to r
-  const N = n.length, L = n.map((a, i) => { const b = n[(i + 1) % N], h = a[1] === b[1], d = h ? Math.sign(b[0] - a[0]) : Math.sign(b[1] - a[1]), c = h ? Z[a[1]] : X[a[0]]; return { h, d, c: h ? c - d * o(h, c) : c + d * o(h, c) }; }), out = [];
-  for (let i = 0; i < N; i++) { const A = L[(i + N - 1) % N], B = L[i]; if (A.h === B.h) continue; const cx = A.h ? B.c : A.c, cz = A.h ? A.c : B.c, u = A.h ? [-A.d, 0] : [0, -A.d], w = B.h ? [B.d, 0] : [0, B.d]; for (let t = 0; t <= 8; t++) { const k = t / 8, a = (1 - k) ** 2, b = k * k; out.push([cx + (u[0] * a + w[0] * b) * r, cz + (u[1] * a + w[1] * b) * r]); } }
-  const fine = []; for (let i = 0; i < out.length; i++) { const a = out[i], b = out[(i + 1) % out.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(l / 5)); for (let t = 0; t < k; t++) fine.push([a[0] + (b[0] - a[0]) * t / k, a[1] + (b[1] - a[1]) * t / k]); } return fine;
-}
-const measure = p => { const c = [0]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; c.push(c[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } return c; };
-export const tracks = TR.map(([name, say, nodes], n) => {
-  let pts = loop(nodes, () => 0, 9); const a = nodes[0], b = nodes[1], mx = (X[a[0]] + X[b[0]]) / 2, mz = (Z[a[1]] + Z[b[1]]) / 2; let k = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.hypot(p[0] - mx, p[1] - mz) ; if (d < bd) { bd = d; k = i; } }); if (n === 1) k = pts.findIndex(p => Math.abs(p[1] - Z[1]) < 6 && p[0] > X[2] + 20 && p[0] < X[2] + 40); pts = [...pts.slice(k), ...pts.slice(0, k)];
-  const cum = measure(pts), len = cum[pts.length], t = { n, name, say, nodes, pts, cum, len, shut: [], pads: [] };
-  t.at = (s, o = 0) => { s = ((s % len) + len) % len; let i = Math.min(pts.length - 1, Math.floor(s / len * pts.length)); while (cum[i] > s) i--; while (cum[i + 1] < s) i++; const p = pts[i], q = pts[(i + 1) % pts.length], f = (s - cum[i]) / (cum[i + 1] - cum[i]), yaw = Math.atan2(q[0] - p[0], q[1] - p[1]); return { x: p[0] + (q[0] - p[0]) * f + Math.cos(yaw) * o, z: p[1] + (q[1] - p[1]) * f - Math.sin(yaw) * o, yaw }; };
-  // Nearest spot on the line, looking only around where the rider was
-  t.where = (x, z, s0 = null) => { let best = 1e9, s = 0; const N = pts.length, c = s0 === null ? 0 : Math.floor((((s0 % len) + len) % len) / len * N), R = s0 === null ? N : 14; for (let q = s0 === null ? 0 : -R; q < R; q++) { const i = ((c + q) % N + N) % N, a = pts[i], b = pts[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, f = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1), d = Math.hypot(x - a[0] - dx * f, z - a[1] - dz * f); if (d < best) { best = d; s = cum[i] + f * Math.sqrt(l2); } } return { s, d: best }; };
-  nodes.forEach(([i, j], q) => { const p = nodes[(q + nodes.length - 1) % nodes.length], x = nodes[(q + 1) % nodes.length]; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if ((p[0] === i + di && p[1] === j + dj) || (x[0] === i + di && x[1] === j + dj)) continue; if (!(di ? hasH(di > 0 ? i : i - 1, j) : hasV(i, dj > 0 ? j : j - 1))) continue; const w = (di ? ZW[j] : XW[i]) + FOOT, o = (di ? XW[i] : ZW[j]) + FOOT + 0.8, cx = X[i] + di * o, cz = Z[j] + dj * o; const turn = (p[0] !== x[0] && p[1] !== x[1]) && (di ? p[0] === i - di : p[1] === j - dj) ? Math.sign((x[0] - i) * -dj + (x[1] - j) * di) : 0; t.shut.push({ x0: cx - (di ? 0.7 : w), x1: cx + (di ? 0.7 : w), z0: cz - (di ? w : 0.7), z1: cz + (di ? w : 0.7), di, dj, w, turn, board: 1 }); } });
-  for (const f of [0.13, 0.31, 0.47, 0.66, 0.84]) { const p = t.at(f * len), fly = Math.abs(p.x - FLY.x) < 3 && p.z > FLY.z0 && p.z < FLY.z1; for (const o of fly ? [-6.4, -1.6, 1.6, 6.4] : [-4.8, -1.6, 1.6, 4.8]) { const r = t.at(f * len, o); boxes.push({ i: bn++, x: r.x, z: r.z, y: fly && Math.abs(o) < 4 ? flyH(r.z) : 0, tr: n }); } }
-  for (const [q, f] of [0.06, 0.24, 0.39, 0.56, 0.75, 0.93].entries()) { const o = (q % 2 ? -1 : 1) * 2.3, r = t.at(f * len, o); t.pads.push({ ...r, y: Math.abs(r.x - FLY.x) < FLY.w && r.z > FLY.z0 && r.z < FLY.z1 ? flyH(r.z) : 0 }); }
-  const cp = loop(nodes, off, 6), cc = measure(cp), cl = cc[cp.length]; cp.push(cp[0]); const K = ['rickshaw', 'taxi', 'bus', 'rickshaw', 'car', 'scooter', 'doubledecker', 'rickshaw', 'van']; for (let q = 0; q < 9; q++) cars.push({ id: cars.length, tr: n, kind: K[q], tint: q % 6, pts: cp, cum: cc, len: cl, v: 7.5, s0: (q + 0.6 + (n * 3 + q * 7) % 5 * 0.08) * cl / 9, hx: SIZE[K[q]][0], hz: SIZE[K[q]][1], x: 1e4, z: 1e4, yaw: 0, seg: 0 }); return t;
-});
-for (const r of ramps) { let v = 0; for (const t of tracks) { const w = t.where(r.x, r.z); if (w.d < 8) { const y = t.at(w.s).yaw; v += Math.sign(r.h ? Math.sin(y) : Math.cos(y)); } } if (v) r.d = Math.sign(v); }
-export const live = { track: null }; const base = solids.length;
-export function useTrack(n) { live.track = n === null ? null : tracks[n]; solids.length = base; if (live.track) solids.push(...live.track.shut); for (const c of cars) { c.x = c.z = 1e4; c.seg = 0; } }
+// The circuits add their own power boxes and traffic
+for (const t of tracks) { for (const r of t.boxRows) for (const o of r.o) { const p = t.at(r.s, o); boxes.push({ i: bn++, x: p.x, y: p.y, z: p.z, tr: t.n }); } for (const c of t.traffic) cars.push({ id: cars.length, ...c }); }
+export { tracks }; export const live = { track: null };
+export function useTrack(n) { live.track = n === null ? null : tracks[n]; for (const c of cars) { c.x = c.z = 1e4; c.seg = 0; c.fly = -99; } }
 export const boxOn = b => (b.tr ?? null) === (live.track ? live.track.n : null);
-export function moveCars(T) { const tn = live.track ? live.track.n : undefined; for (const c of cars) { if (c.tr !== tn) continue; const s = (((c.s0 + c.v * T) % c.len) + c.len) % c.len; let k = c.seg; if (c.cum[k] > s) k = 0; while (c.cum[k + 1] < s) k++; c.seg = k; const a = c.pts[k], b = c.pts[k + 1], f = (s - c.cum[k]) / (c.cum[k + 1] - c.cum[k]); c.x = a[0] + (b[0] - a[0]) * f; c.z = a[1] + (b[1] - a[1]) * f; const y = Math.atan2(b[0] - a[0], b[1] - a[1]); c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)) * 0.2; } }
-// The local train: one pass every 34 seconds, changing direction each time.
+// Where every vehicle is depends only on the clock. One that a giant or a VIP hits goes spinning into the air and comes back down on its spot.
+export const FLY_T = 2.6;
+export function moveCars(T) {
+  const tn = live.track ? live.track.n : undefined;
+  for (const c of cars) {
+    if (c.tr !== tn) continue; c.y = c.pitch = 0;
+    if (c.path) { const q = mod(c.s0 + c.v * T, c.len) / c.ds, i = Math.floor(q) % c.path.length, a = c.path[i], b = c.path[(i + 1) % c.path.length], f = q - Math.floor(q); c.x = a.x + (b.x - a.x) * f; c.y = a.y + (b.y - a.y) * f; c.z = a.z + (b.z - a.z) * f; c.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * f; c.pitch = a.pitch + (b.pitch - a.pitch) * f; }
+    else { const s = mod(c.s0 + c.v * T, c.len); let k = c.seg; if (c.cum[k] > s) k = 0; while (c.cum[k + 1] < s) k++; c.seg = k; const a = c.pts[k], b = c.pts[k + 1], f = (s - c.cum[k]) / (c.cum[k + 1] - c.cum[k]); c.x = a[0] + (b[0] - a[0]) * f; c.z = a[1] + (b[1] - a[1]) * f; const y = Math.atan2(b[0] - a[0], b[1] - a[1]); c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)) * 0.2; }
+    const u = (T - c.fly) / FLY_T; c.up = u >= 0 && u < 1; c.spin = c.up ? u : 0; if (c.up) c.y += 40 * u * (1 - u);
+  }
+}
+// The local train. In the city it passes every 34 seconds; at the bazaar one is never far away.
 export const TRAIN = { P: 34, v: 32, L: 34 };
-export function train(T) { const n = Math.floor(T / TRAIN.P), d = n % 2 ? -1 : 1, z = d * (-470 + TRAIN.v * (T - n * TRAIN.P)); return { z, d, on: Math.abs(z) < 460 }; }
-export const gateShut = (T, z) => { const t = train(T), u = (z - t.z) * t.d; return t.on && u > -TRAIN.L - 4 && u < TRAIN.v * 3.2; };
+export const railX = () => live.track ? live.track.rail : RAIL;
+export function train(T) { if (live.track) { if (live.track.rail === null) return { z: 1e4, d: 1, on: false, v: 40 }; const n = Math.floor(T / 11), d = n % 2 ? -1 : 1; return { z: d * (-230 + 42 * (T - n * 11)), d, on: true, v: 42 }; } const n = Math.floor(T / TRAIN.P), d = n % 2 ? -1 : 1, z = d * (-470 + TRAIN.v * (T - n * TRAIN.P)); return { z, d, on: Math.abs(z) < 460, v: TRAIN.v }; }
+export const gateShut = (T, z) => { const t = train(T), u = (z - t.z) * t.d; return t.on && u > -TRAIN.L - 4 && u < t.v * (live.track ? 1.7 : 3.2); };
