@@ -59,3 +59,6 @@ Object.assign(S, {
   grow: v => { for (let i = 0; i < 6; i++) tone('square', 150 + i * 70, 190 + i * 90, 0.09, 0.1 * v, i * 0.075); }, shrink: v => { for (let i = 0; i < 6; i++) tone('square', 900 - i * 110, 800 - i * 110, 0.08, 0.09 * v, i * 0.07); },
   dj: v => { for (let i = 0; i < 6; i++) { tone('sine', 130, 45, 0.18, 0.55 * v, i * 0.32); tone('sawtooth', [392, 440, 523, 440, 587, 523][i], [392, 440, 523, 440, 587, 523][i], 0.13, 0.08 * v, i * 0.32 + 0.16); } },
   tick: v => tone('square', 1100, 1100, 0.03, 0.05 * v), trick: v => { tone('triangle', 784, 1568, 0.12, 0.2 * v); tone('triangle', 1175, 2349, 0.14, 0.14 * v, 0.07); } });
+// Plays a clip the player added themselves
+let playing = null; export function hush() { try { playing?.stop(); } catch {} playing = null; }
+export function clip(buf, vol = 1, from = 0, len = 5) { if (!ctx || muted || ctx.state !== 'running') return; hush(); const s = playing = ctx.createBufferSource(), g = ctx.createGain(), l = Math.min(len, buf.duration - from), t = ctx.currentTime; s.buffer = buf; g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + Math.max(0, l - 0.06)); g.gain.linearRampToValueAtTime(0.0001, t + l); s.connect(g).connect(ctx.destination); s.start(t, from, l); }

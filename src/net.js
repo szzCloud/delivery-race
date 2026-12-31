@@ -2,8 +2,8 @@
 // Where a home or mobile network blocks direct links, src/relay.js carries the messages instead.
 import { Peer } from 'peerjs';
 import { relayHost, relayJoin, canRelay } from './relay.js';
-export const VERSION = 2, MAX = 6;
-const PREFIX = 'parcelpanga-v2-', ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const VERSION = 3, MAX = 6;
+const PREFIX = 'parcelpanga-v3-', ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const q = new URLSearchParams(location.search);
 // ?broker=host:port points at your own PeerServer (used for local testing).
 const broker = q.get('broker');

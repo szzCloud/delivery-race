@@ -4,19 +4,24 @@ import { mod, wrapA, GAIR } from './track.js';
 export const RIDE = 0, DOWN = 3, DOWN_T = 1.9;
 export const POWERS = {
   vada: { name: 'Mirchi vada pav', say: 'Fire turbo. Cars fly out of your way' }, nariyal: { name: 'Nariyal', say: 'A coconut that bounces off every wall' }, nariyal3: { name: '3 nariyals', say: 'Three coconuts guard you. Tap to fire each one' },
+  shoe: { name: '80K shoes', say: 'Hits one rider, then bounces to the next two' }, paisa: { name: 'Paisaaan!', say: 'Golden scooter. Faster, and it takes one hit for you' },
   chappal: { name: 'Chappal', say: 'Chases the rider ahead' }, rocket: { name: 'Diwali rocket', say: 'Flies at the leader' }, bomb: { name: 'Sutli bomb', say: 'Drops behind you, then boom' }, kela: { name: 'Banana peels', say: 'Drops three behind you' },
-  gulaal: { name: 'Gulaal', say: 'Colours everyone’s screen but yours' }, chhatri: { name: 'Chhatri', say: 'Umbrella blocks one hit' }, challan: { name: 'Challan', say: 'Police slow down the leader' }, jhadu: { name: 'Jhadu', say: 'Your next punches knock people off in one hit' },
-  vip: { name: 'VIP convoy', say: 'Drives you past everyone' }, ladoo: { name: 'Giga laddu', say: 'Rolls down the road and flattens everyone ahead' }, dj: { name: 'DJ speaker', say: 'Everyone near you has to dance' }, nazar: { name: 'Nazar', say: 'Shrinks everyone ahead of you' }, ghee: { name: 'Desi ghee', say: 'You grow huge. Run people over' },
+  gulaal: { name: 'Gulaal', say: 'Colours everyone’s screen but yours' }, challan: { name: 'Challan', say: 'Police slow down the leader' }, jhadu: { name: 'Jhadu', say: 'Your next punches knock people off in one hit' },
+  vip: { name: 'VIP convoy', say: 'Drives you past everyone' }, aloo: { name: 'Giga aloo', say: 'Rolls down the road and flattens everyone ahead' }, bhutni: { name: 'Bengali Bhutni', say: 'Circles the top two riders and freezes them' }, dj: { name: 'DJ speaker', say: 'Everyone near you has to dance' }, nazar: { name: 'Nazar', say: 'Shrinks everyone ahead of you' }, ghee: { name: 'Desi ghee', say: 'You grow huge. Run people over' },
 };
 const roll = w => { let t = 0; for (const k in w) t += w[k]; t *= Math.random(); for (const k in w) if ((t -= w[k]) <= 0) return k; return 'vada'; };
 // In races, back: 0 for the leader up to 1 for last place and far behind. The further back, the stronger the power.
-export const racePower = back => roll(back < 0.15 ? { kela: 4, bomb: 3, chhatri: 4, nariyal: 5, dj: 1 } : back < 0.5 ? { nariyal: 3, nariyal3: 4, chappal: 4, vada: 2, jhadu: 2, gulaal: 1, dj: 2, kela: 1, ladoo: 1 } : back < 0.8 ? { vada: 3, chappal: 3, nariyal3: 3, ladoo: 3, ghee: 2, dj: 2, rocket: 2, challan: 1, nazar: 1 } : { ladoo: 3, ghee: 3, nazar: 2, rocket: 2, vip: 4, vada: 2 });
-export const pickPower = carrying => roll(carrying ? { vada: 2, bomb: 3, kela: 3, chhatri: 4, gulaal: 2, jhadu: 1, nariyal: 2, dj: 2, ghee: 1 } : { vada: 4, chappal: 4, nariyal: 3, nariyal3: 2, rocket: 2, bomb: 1, kela: 1, gulaal: 2, chhatri: 1, challan: 2, jhadu: 3, dj: 1, ghee: 2 });
+export const racePower = back => roll(back < 0.15 ? { kela: 4, bomb: 3, paisa: 3, nariyal: 5, dj: 1 } : back < 0.5 ? { nariyal: 3, nariyal3: 3, shoe: 5, paisa: 3, chappal: 2, vada: 2, jhadu: 2, gulaal: 1, dj: 2, kela: 1, aloo: 1, bhutni: 2 } : back < 0.8 ? { vada: 3, shoe: 5, paisa: 3, chappal: 2, nariyal3: 3, bhutni: 4, aloo: 3, ghee: 2, dj: 2, rocket: 2, challan: 1, nazar: 1 } : { shoe: 3, paisa: 2, bhutni: 3, aloo: 3, ghee: 3, nazar: 2, rocket: 2, vip: 4, vada: 2 });
+export const pickPower = carrying => roll(carrying ? { vada: 2, bomb: 3, kela: 3, paisa: 3, gulaal: 2, jhadu: 1, nariyal: 2, dj: 2, ghee: 1 } : { vada: 4, bhutni: 2, shoe: 4, paisa: 2, chappal: 3, nariyal: 3, nariyal3: 2, rocket: 2, bomb: 1, kela: 1, gulaal: 2, chhatri: 1, challan: 2, jhadu: 3, dj: 1, ghee: 2 });
 // What a boost came from decides the colour of the flames
 export const BK = { drift1: 1, drift2: 2, drift3: 3, pad: 4, trick: 5, vada: 6 };
 export const TRICKS = ['', 'Hero pose!', 'Bhangra!', 'Yoga!', 'Full flip!', 'Barrel roll!', 'Bina haath ke!'];
-export const makeActor = (x, z, yaw, y = 0) => ({ x, y, z, yaw, vy: 0, v: 0, dir: yaw, steer: 0, mode: RIDE, downT: 0, safe: 2, held: null, boost: 0, bk: 0, shield: 0, slow: 0, wob: 0, hits: 0, hitT: 0, colour: 0, drift: 0, drifting: false, punchN: 0, side: 1, cool: 0, jhadu: 0, vip: 0, tow: 0, dd: 0, p: 0, air: false, airT: 0, trick: 0, trickT: 0, tricks: 0, trickN: 0, flat: 0, tiny: 0, giant: 0, dance: 0, orbit: 0, roll: 0, floor: y, carry: false, okX: x, okZ: z, okT: 0, bumpT: 0, q: null, ramp: null });
-const tough = a => a.vip > 0 || a.giant > 0, guard = (a, why, by, fx) => { if (a.shield > 0) a.shield = 0; else if (a.orbit > 0) { if (!--a.orbit && a.held === 'nariyal3') a.held = null; } else return false; a.safe = 0.8; fx('block', { why, by }); return true; };
+export const makeActor = (x, z, yaw, y = 0) => ({ x, y, z, yaw, vy: 0, v: 0, dir: yaw, steer: 0, mode: RIDE, downT: 0, safe: 2, held: null, boost: 0, bk: 0, rich: 0, haunt: 0, slow: 0, wob: 0, hits: 0, hitT: 0, colour: 0, drift: 0, drifting: false, punchN: 0, side: 1, cool: 0, jhadu: 0, vip: 0, tow: 0, dd: 0, p: 0, air: false, airT: 0, trick: 0, trickT: 0, tricks: 0, trickN: 0, flat: 0, tiny: 0, giant: 0, dance: 0, orbit: 0, roll: 0, floor: y, carry: false, okX: x, okZ: z, okT: 0, bumpT: 0, q: null, ramp: null });
+// A golden scooter takes one hit and is gone
+export const cover = a => a.rich > 0 && !(a.rich = 0);
+// The Bhutni circles a rider first, then freezes them where they are
+export const HAUNT = 2.4, FREEZE = 1.5, frozen = a => a.haunt > 0 && a.haunt <= FREEZE && !a.air;
+const tough = a => a.vip > 0 || a.giant > 0, guard = (a, why, by, fx) => { if (cover(a)); else if (a.orbit > 0) { if (!--a.orbit && a.held === 'nariyal3') a.held = null; } else return false; a.safe = 0.8; fx('block', { why, by }); return true; };
 
 export function knock(a, why, by, fx, dx = 0, dz = 0, vy = live.track ? 9.5 : 6) {
   if (a.mode === DOWN || a.safe > 0 || tough(a) || guard(a, why, by, fx)) return false;
@@ -26,21 +31,23 @@ export function knock(a, why, by, fx, dx = 0, dz = 0, vy = live.track ? 9.5 : 6)
 // Pressed flat like a papad: still riding, but slow and silly
 export function flatten(a, why, by, fx, t = 2.8) { if (a.mode === DOWN || a.safe > 0 || a.flat > 1 || tough(a) || guard(a, why, by, fx)) return false; a.flat = t; a.boost = a.drift = 0; a.drifting = false; a.v *= 0.45; a.vy = Math.min(0, a.vy); fx('flat', { why, by }); return true; }
 export function punched(a, by, strong, side, fx) { // the first hit makes you wobble, the second knocks you off
-  if (a.mode === DOWN || a.safe > 0 || tough(a)) return; if (a.shield > 0) return knock(a, 'punch', by, fx); a.hits++; a.hitT = 5; const l = side * 7, dx = Math.cos(a.yaw) * l, dz = -Math.sin(a.yaw) * l;
+  if (a.mode === DOWN || a.safe > 0 || tough(a)) return; if (a.rich > 0) return knock(a, 'punch', by, fx); a.hits++; a.hitT = 5; const l = side * 7, dx = Math.cos(a.yaw) * l, dz = -Math.sin(a.yaw) * l;
   if (strong || a.hits >= 2 || a.tiny > 0) knock(a, strong ? 'jhadu' : 'punch', by, fx, dx, dz); else { a.wob = 1; a.v *= 0.72; a.dir -= side * 0.15; fx('wobble', { by }); }
 }
 export function trick(a, fx) { if (!a.air || a.mode === DOWN || a.trickT > 0 || a.tricks > 2 || a.airT < 0.08 || a.y - a.floor < 0.8) return false; a.trick = 1 + (Math.random() * 6 | 0); a.trickT = 0.46; a.tricks++; a.trickN = (a.trickN + 1) % 1000; fx('trick', { k: a.trick, n: a.tricks }); return true; }
 export const tier = d => d > 2 ? 3 : d > 1.2 ? 2 : d > 0.5 ? 1 : 0;
 const push = (a, t, k) => { a.boost = Math.max(a.boost, t); a.bk = k; };
-const TIMERS = ['safe', 'boost', 'shield', 'slow', 'wob', 'colour', 'cool', 'jhadu', 'bumpT', 'vip', 'trickT', 'dance', 'roll', 'giant'];
+const TIMERS = ['safe', 'boost', 'slow', 'wob', 'colour', 'cool', 'jhadu', 'bumpT', 'vip', 'trickT', 'dance', 'roll', 'giant'];
 
 export function step(a, inp, dt, T, wet, fx) {
   const tr = live.track; for (const k of TIMERS) a[k] = Math.max(0, a[k] - dt); if (a.hitT > 0 && (a.hitT -= dt) <= 0) a.hits = 0; if (a.tiny > 0 && (a.tiny -= dt) <= 0) { a.tiny = 0; fx('grow'); }
+  if (a.haunt > 0) { if (a.haunt > FREEZE) a.iced = false; a.haunt = a.air && a.mode !== DOWN ? Math.max(FREEZE, a.haunt - dt) : a.haunt - dt; if (a.mode === DOWN) a.haunt = 0; else if (a.haunt <= 0) { a.haunt = 0; a.iced = false; a.safe = Math.max(a.safe, 0.6); fx('thaw'); } else if (frozen(a)) { if (!a.iced) { a.iced = true; fx('freeze'); } a.v = a.boost = a.drift = 0; a.drifting = false; a.steer = 0; a.dir = a.yaw; a.safe = 0.3; return; } }
+  if (a.rich > 0 && (a.rich -= dt) <= 0) { a.rich = 0; fx('poor'); }
   if (a.flat > 0 && (a.flat -= dt) <= 0) { a.flat = 0; a.vy = 6.5; a.air = true; a.airT = 0; a.y += 0.05; fx('pop'); } if (tr && !a.q) a.q = tr.where(a.x, a.z, a.p);
   if (a.mode === DOWN) { if (!a.air || !tr) { a.downT -= dt; a.v *= Math.exp(-(tr ? 3.2 : 1.7) * dt); } if (a.downT <= 0) { a.mode = RIDE; a.v = 0; a.safe = 2.3; if (tr) a.yaw = a.dir = a.q.yaw; else a.dir = a.yaw; if (!tr && inside(a.x, a.z)) { a.x = a.okX; a.z = a.okZ; } fx('up'); } }
   else {
     const surf = a.air ? 'road' : surface(a.x, a.z, a); let top = a.boost > 0 ? (tr ? a.bk === BK.vada ? 34 : 31.5 : 28.5) : tr ? 22 : a.carry ? 18.7 : 20; if (a.giant > 0) top = Math.max(top, tr ? 26 : 24);
-    top *= (a.slow > 0 ? 0.38 : 1) * (a.dance > 0 ? 0.5 : 1) * (a.flat > 0 ? 0.7 : 1) * (a.tiny > 0 ? 0.84 : 1) * (a.boost > 0 || a.giant > 0 ? 1 : surf === 'grass' ? 0.78 : surf === 'foot' ? 0.86 : 1) * (inp.k || 1);
+    top *= (a.slow > 0 ? 0.38 : 1) * (a.dance > 0 ? 0.5 : 1) * (a.flat > 0 ? 0.7 : 1) * (a.tiny > 0 ? 0.84 : 1) * (a.rich > 0 && a.boost <= 0 ? 1.07 : 1) * (a.boost > 0 || a.giant > 0 ? 1 : surf === 'grass' ? 0.78 : surf === 'foot' ? 0.86 : 1) * (inp.k || 1);
     a.steer += (clamp(inp.steer, -1, 1) - a.steer) * (1 - Math.exp(-11 * dt)); const st = a.steer + (a.wob > 0 ? Math.sin(T * 17) * 0.55 * a.wob : 0) + (a.dance > 0 ? Math.sin(T * 7) * 0.75 : 0) + (a.colour > 0 && inp.ai ? Math.sin(T * 5) * 0.4 : 0);
     // Drift: hold the button while turning. The longer the slide, the bigger the turbo when you let go: blue, orange, pink.
     if (inp.brake && !a.drifting && Math.abs(inp.steer) > 0.3 && a.v > 8.5 && !a.air && a.flat <= 0) { a.drifting = true; a.dd = Math.sign(inp.steer); a.drift = 0; fx('drift'); }
@@ -70,7 +77,7 @@ export function step(a, inp, dt, T, wet, fx) {
   else { a.y = g; a.ramp = tr ? tr.rampAt(a.q.s, a.q.o) : null; }
   a.okT += dt; if (!tr && a.okT > 0.5 && !a.air && !inside(a.x, a.z, 0.3)) { a.okT = 0; a.okX = a.x; a.okZ = a.z; }
   if (a.mode === DOWN) return; if (tr) onTrack(a, tr, T, fx); else inCity(a, fx);
-  hitCars(a, T, fx); const rx = railX(); if (rx !== null) { const t = train(T); if (t.on && Math.abs(a.x - rx) < 2.1 && a.y < 3.6 && Math.abs(a.z - t.z) < TRAIN.L / 2 + 0.7) { a.safe = a.vip = a.giant = a.shield = a.orbit = 0; const s = Math.sign(a.x - rx) || 1; a.x = rx + s * 2.6; if (!knock(a, 'train', null, fx, s * 16, t.d * 8, tr ? 14 : 11)) a.v = 0; } }
+  hitCars(a, T, fx); const rx = railX(); if (rx !== null) { const t = train(T); if (t.on && Math.abs(a.x - rx) < 2.1 && a.y < 3.6 && Math.abs(a.z - t.z) < TRAIN.L / 2 + 0.7) { a.safe = a.vip = a.giant = a.rich = a.haunt = a.orbit = 0; const s = Math.sign(a.x - rx) || 1; a.x = rx + s * 2.6; if (!knock(a, 'train', null, fx, s * 16, t.d * 8, tr ? 14 : 11)) a.v = 0; } }
 }
 const MOUND = { s0: 0, L: 1, h: 0, vy: 0, v: 0, kind: 'dirt' }, hop = (a, vy) => { a.vy = vy; a.air = true; a.airT = 0; a.ramp = null; };
 function inCity(a, fx) {
@@ -108,7 +115,7 @@ export const ahead = (a, others, far = 48, cos = 0.8) => { let best = null, bd =
 // ---------- AI riders ----------
 // goal: {race: the circuit} or {x, z, foe: the parcel rider's state or null}
 export function think(b, a, goal, others, dt, T) {
-  b.t = (b.t || 0) - dt; b.useT = a.held ? (b.useT ?? 1 + Math.random() * 3) - dt : null; const inp = b.inp ||= { ai: true, gas: true, steer: 0, brake: false, k: b.k }; inp.punch = inp.use = inp.trick = false; if (a.mode === DOWN) { b.path = null; b.stuck = 0; return inp; }
+  b.t = (b.t || 0) - dt; b.useT = a.held ? (b.useT ?? 1 + Math.random() * 3) - dt : null; const inp = b.inp ||= { ai: true, gas: true, steer: 0, brake: false, k: b.k }; inp.punch = inp.use = inp.trick = false; if (a.haunt > 0) b.stuck = 0; if (a.mode === DOWN) { b.path = null; b.stuck = 0; return inp; }
   const race = goal.race, gd = race ? 99 : Math.hypot(goal.x - a.x, goal.z - a.z), foe = goal.foe, fx = Math.sin(a.yaw), fz = Math.cos(a.yaw); let tx, tz;
   if (race) { const q = race.at(a.p + 7 + a.v * 0.4, laneFor(b, a, race, dt, T)); tx = q.x; tz = q.z; if (a.air && a.airT > 0.2 && a.ramp && Math.random() < dt * 2.6) inp.trick = true; }
   else {
@@ -125,7 +132,7 @@ export function think(b, a, goal, others, dt, T) {
   const e = wrapA(Math.atan2(tx - a.x, tz - a.z) - a.yaw); inp.steer = clamp(-e * 2.3 + dodge * (gd < 9 ? 0.3 : 1), -1, 1); inp.brake = inp.wait > 0 && a.v > 1 || (race ? a.drifting ? Math.abs(e) > 0.1 && a.dd * -e > 0 : Math.abs(e) > 0.4 && a.v > 14 && b.skill > 0.3 : Math.abs(e) > 0.75 && a.v > 13); inp.gas = inp.wait <= 0;
   if (Math.abs(a.v) < 2.5 && inp.wait <= 0) b.stuck = (b.stuck || 0) + dt; else b.stuck = Math.max(0, (b.stuck || 0) - dt); if (b.stuck > 1.6) { inp.brake = true; inp.steer = -inp.steer; if (b.stuck > 3) { b.stuck = 0; b.path = null; b.rescue = true; } }
   b.pT = (b.pT || 0) - dt; if (b.pT <= 0) { const r = reach(a, others, a.jhadu > 0); if (r && (r.o.s.carry || Math.random() < (race ? 0.5 : 0.25))) { inp.punch = true; b.pT = 0.9 + Math.random() * 1.1; } else b.pT = 0.2; }
-  if (a.held && b.useT <= 0) { const near = (r, back) => others.some(o => { const dx = o.s.x - a.x, dz = o.s.z - a.z, d = Math.hypot(dx, dz); return d < r && (!back || (dx * fx + dz * fz) / d < -0.7); }), h = a.held; if (h === 'chappal' ? race || ahead(a, others, 40, 0.9) : h === 'nariyal' || h === 'nariyal3' ? ahead(a, others, 34, 0.94) : h === 'bomb' || h === 'kela' ? near(16, true) : h === 'jhadu' || h === 'dj' ? near(15) : h === 'challan' || h === 'rocket' ? foe || race : true) { inp.use = true; b.useT = h === 'nariyal3' ? 0.7 : null; } else b.useT = b.useT < -9 ? (inp.use = true, null) : b.useT; }
+  if (a.held && b.useT <= 0) { const near = (r, back) => others.some(o => { const dx = o.s.x - a.x, dz = o.s.z - a.z, d = Math.hypot(dx, dz); return d < r && (!back || (dx * fx + dz * fz) / d < -0.7); }), h = a.held; if (h === 'chappal' || h === 'shoe' ? race || ahead(a, others, 40, 0.9) : h === 'nariyal' || h === 'nariyal3' ? ahead(a, others, 34, 0.94) : h === 'bomb' || h === 'kela' ? near(16, true) : h === 'jhadu' || h === 'dj' ? near(15) : h === 'challan' || h === 'rocket' ? foe || race : true) { inp.use = true; b.useT = h === 'nariyal3' ? 0.7 : null; } else b.useT = b.useT < -9 ? (inp.use = true, null) : b.useT; }
   return inp;
 }
 // Which part of the road to be on: towards boxes, turbos and ramps, away from trouble. Not every AI rider spots every hazard.

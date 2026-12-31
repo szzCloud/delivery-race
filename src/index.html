@@ -47,19 +47,22 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
 #pos{position:absolute;left:calc(var(--sl) + 126px);top:calc(var(--st) - 2px);font-size:74px;line-height:1;filter:drop-shadow(0 3px 0 #140f2b) drop-shadow(0 6px 14px rgba(8,4,30,.5))}#pos b,#pos span{font-weight:400;background:linear-gradient(180deg,#fff3b8 10%,#ffc02e 55%,#ff7a1f 95%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:2px}#pos span{font-size:30px}
 #splat{position:absolute;inset:0;background:radial-gradient(circle at 24% 34%,#ff2f8f 0 17%,transparent 18%),radial-gradient(circle at 66% 26%,#ffd21f 0 15%,transparent 16%),radial-gradient(circle at 50% 62%,#28c76f 0 19%,transparent 20%),radial-gradient(circle at 84% 60%,#8a4be8 0 14%,transparent 15%),radial-gradient(circle at 12% 74%,#1fa8ff 0 13%,transparent 14%),radial-gradient(circle at 40% 14%,#ff7a1a 0 10%,transparent 11%)}
 #lines{position:absolute;inset:0;transition:opacity .18s;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,.34) 0 .7deg,transparent 1.1deg 11deg);-webkit-mask:radial-gradient(circle at 50% 46%,transparent 52%,#000 95%);mask:radial-gradient(circle at 50% 46%,transparent 52%,#000 95%)}
+#cap{position:absolute;left:50%;bottom:calc(var(--sb) + 18px);transform:translateX(-50%);width:min(560px,60vw);text-align:center;font:clamp(20px,5.4vmin,34px)/1.12 Lilita,sans-serif;color:#ffe14d;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 3px 0 rgba(20,15,43,.7))}#cap.in{animation:cap .22s ease-out}@keyframes cap{from{transform:translateX(-50%) scale(.6) rotate(-3deg)}}
+.touch #cap{left:calc(var(--sl) + 192px);right:calc(var(--sr) + 312px);transform:none;width:auto}.touch #cap.in{animation-name:cap2}@keyframes cap2{from{transform:scale(.6) rotate(-3deg)}}
+#sounds .card{width:min(640px,100%)}#sounds li{padding:8px 0;gap:8px;border-top:1px solid rgba(255,255,255,.1)}#sounds li span{white-space:normal}#sounds li b{display:block;font-weight:600}#sounds li small{display:block;font-size:13.5px;color:var(--dim);overflow-wrap:anywhere}#sounds li button{padding:12px 13px;font-size:15px;flex:none}#sndErr,#edErr{color:#ffb3bf}#sndErr:empty,#edErr:empty{display:none}#edit input[type=range]{padding:0;height:40px;border:0;background:none;accent-color:#ffc02e;touch-action:none}
 #pw{position:absolute;right:var(--sr);bottom:var(--sb);background:var(--glass);border:1px solid var(--edge);border-radius:16px;padding:10px 16px;font-size:14px;max-width:270px}#pw b{display:block;font:20px/1.2 Lilita,sans-serif;color:var(--yel)}
 #touch{position:fixed;inset:0;pointer-events:none}#touch button{position:absolute;pointer-events:auto;border-radius:50%;padding:0;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 2px 1px rgba(255,255,255,.6),inset 0 -8px 14px rgba(40,0,30,.3),0 0 0 4px rgba(255,255,255,.2),0 8px 22px rgba(8,4,30,.4)}
 #pad{position:absolute;left:0;top:32%;bottom:0;width:46%;pointer-events:auto;touch-action:none}
 #bar{position:absolute;left:var(--sl);bottom:calc(var(--sb) + 14px);width:186px;height:84px;border-radius:42px;background:rgba(22,16,48,.42);border:2px solid rgba(255,255,255,.34);display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#fff;font:26px/1 Lilita,sans-serif}#bar i{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff,#dcd6f3 62%,#aba2d2);box-shadow:0 6px 16px rgba(8,4,30,.45)}
 #tPunch{right:var(--sr);bottom:var(--sb);width:112px;height:112px;background:radial-gradient(circle at 36% 26%,#ff8f8a,#ff3850 52%,#c9124a);color:#fff;font-size:25px;text-shadow:0 2px 3px rgba(90,0,30,.6)}
 #tPow{right:calc(var(--sr) + 124px);bottom:var(--sb);width:84px;height:84px;font-size:15px;line-height:1.05;background:radial-gradient(circle at 36% 26%,#fff0a8,#ffc02e 55%,#ff8d1c)}#touch #tPow.none{background:rgba(22,16,48,.42);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.34)}
-#tPow{flex-direction:column}#tPow i{font:normal 34px/1 sans-serif}#tPow i:empty{display:none}#tPow.spin i{font-size:48px}#tPow:not(.none):not(.spin){animation:pop .5s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.09) rotate(3deg)}}@media(prefers-reduced-motion:reduce){#tPow,#note div{animation:none!important}}
+#tPow{flex-direction:column}#tPow i{font:normal 34px/1 sans-serif}#tPow i:empty{display:none}#tPow.spin i{font-size:48px}#tPow:not(.none):not(.spin){animation:pop .5s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.09) rotate(3deg)}}@media(prefers-reduced-motion:reduce){#cap,#tPow,#note div{animation:none!important}}
 #mini.race{background:rgba(22,16,48,.42)}
 #tDrift{right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 124px);width:80px;height:80px;background:radial-gradient(circle at 36% 26%,#c4fbff,#2fc9ec 55%,#1383c9);color:#04263f;font-size:17px}
 #menuBtn,#snd{position:fixed;top:var(--st);right:var(--sr);padding:10px 14px;font-size:15px;color:#fff;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge)}#snd{right:calc(var(--sr) + 78px)}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:28px Lilita,sans-serif}
 @media(max-height:560px) and (min-width:600px){.card.two{width:100%;max-width:900px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;padding:16px 22px}#menu .card.two{width:58%;min-width:560px;margin:auto 0}h1{font-size:44px}label,.lab{margin:9px 0 4px}.sub{margin:8px 0 6px;font-size:14.5px;line-height:1.3}.plate{margin:6px 0;padding:3px;font-size:28px}#mini{width:96px}#pos{left:calc(var(--sl) + 110px);font-size:64px}button{padding:12px 14px;font-size:17.5px}#menuBtn,#snd{font-size:15px;padding:10px 14px}#menu .row button{font-size:16px;padding:12px 8px}#board{font-size:14px;line-height:1.25}#tDrift{right:calc(var(--sr) + 124px);bottom:var(--sb);width:86px;height:86px}#tPow{right:calc(var(--sr) + 222px)}}
-@media(orientation:portrait) and (max-width:600px){#pos{left:var(--sl);top:calc(var(--st) - 10px);font-size:60px}#goal{max-width:none;width:calc(100% - 32px);top:calc(var(--st) + 54px)}#mapBox{top:calc(var(--st) + 126px)}#board{top:calc(var(--st) + 126px);width:154px}#note{top:calc(var(--st) + 290px);width:88vw}#mid{top:42%}#bar{width:150px}#tPow{right:var(--sr);bottom:calc(var(--sb) + 124px)}#tDrift{right:calc(var(--sr) + 98px);bottom:calc(var(--sb) + 102px)}#menu{background:linear-gradient(transparent 24%,rgba(16,10,44,.6))}#menu .card{margin:auto 0 0;padding-top:16px}#menu .sub{display:none}}
+@media(orientation:portrait) and (max-width:600px){#pos{left:var(--sl);top:calc(var(--st) - 10px);font-size:60px}#goal{max-width:none;width:calc(100% - 32px);top:calc(var(--st) + 54px)}#mapBox{top:calc(var(--st) + 126px)}#board{top:calc(var(--st) + 126px);width:154px}#note{top:calc(var(--st) + 290px);width:88vw}.touch #cap{left:16px;right:16px;bottom:calc(var(--sb) + 226px)}#mid{top:42%}#bar{width:150px}#tPow{right:var(--sr);bottom:calc(var(--sb) + 124px)}#tDrift{right:calc(var(--sr) + 98px);bottom:calc(var(--sb) + 102px)}#menu{background:linear-gradient(transparent 24%,rgba(16,10,44,.6))}#menu .card{margin:auto 0 0;padding-top:16px}#menu .sub{display:none}}
 .solo #create,.solo #joinBox{display:none}
 </style>
 </head>
@@ -70,7 +73,7 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
   <div id="mapBox"><canvas id="mini"></canvas><div id="clock"></div><div id="speed"><span>0</span> <small>km/h</small></div></div>
   <div id="goal"><b></b><small></small></div>
   <ul id="board"></ul><div id="note" aria-live="polite"></div>
-  <div id="pos" class="big" hidden><b></b><span></span></div><div id="mid" class="big"></div>
+  <div id="pos" class="big" hidden><b></b><span></span></div><div id="mid" class="big"></div><div id="cap" aria-live="off"></div>
   <div id="pw" hidden><b></b><span></span></div>
 </div>
 <div id="touch" hidden><div id="pad"></div><div id="bar" style="pointer-events:none"><span>◀</span><span>▶</span><i></i></div>
@@ -84,7 +87,7 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
   <label for="name">Your name</label><input id="name" maxlength="14" autocomplete="off" spellcheck="false">
   <div class="row"><button id="create">Create a room</button><button id="solo" class="alt">Play against AI</button></div>
   <div id="joinBox"><label for="code">Got a room code?</label><div class="row" style="margin-top:0"><input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 letters"><button id="join">Join room</button></div></div>
-  <p id="err" role="alert" hidden></p></div>
+  <button id="sndBtn" class="alt" style="width:100%;margin-top:12px">Meme clips</button><p id="err" role="alert" hidden></p></div>
   <div><span class="lab">You ride for</span><div class="sw" id="brands"></div>
   <span class="lab">Outfit and scooter</span><div class="sw" id="looks"></div>
   <span class="lab">Hat</span><div class="sw" id="hats"></div></div>
@@ -92,13 +95,20 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
 
 <div class="panel" id="lobby" hidden><div class="card two">
   <div><h2 id="lobbyT"></h2><div class="plate" id="plate"></div><button id="copy" class="alt" style="width:100%">Copy invite</button>
-  <ul id="roster"></ul><div class="row"><button id="start">Start riding</button><button id="leave" class="alt">Leave</button></div><p id="wait">Waiting for the host to start.</p></div>
+  <ul id="roster"></ul><div class="row"><button id="start">Start riding</button><button id="leave" class="alt">Leave</button></div><button id="sndBtn2" class="alt" style="width:100%;margin-top:10px">Meme clips</button><p id="wait">Waiting for the host to start.</p></div>
   <div id="sets"><span class="lab">Game</span><div class="sw" id="sMode"></div><p id="modeT" style="font-size:15px;margin-top:4px"></p>
-  <div id="trBox"><span class="lab">Circuit</span><div class="sw" id="sTrack"></div></div><span class="lab" id="lenT">Parcels</span><div class="sw" id="sLen"></div>
+  <div id="trBox"><span class="lab">Circuit</span><div class="sw" id="sTrack"></div><span class="lab">Traffic</span><div class="sw" id="sJam"></div></div><span class="lab" id="lenT">Parcels</span><div class="sw" id="sLen"></div>
   <span class="lab">Weather</span><div class="sw" id="sMood"></div>
   <span class="lab">AI riders</span><div class="sw" id="sAi"></div>
   <div class="how" id="how"></div></div>
 </div></div>
+
+<div class="panel" id="sounds" hidden><div class="card">
+  <div id="sndMain"><h2>Meme clips</h2><p class="sub" style="max-width:none">Add your own sound to any power or moment, up to 5 seconds each. The game shrinks them and keeps them on this device, so only you hear them. Use ones you made or are allowed to use. <span id="sndSum"></span></p>
+  <p id="sndErr" role="alert"></p><span class="lab">Powers</span><ul id="sndList"></ul><span class="lab">Moments</span><ul id="sndList2"></ul><button id="sndBack" style="width:100%">Done</button></div>
+  <div id="edit" hidden><h2 id="edT"></h2><p id="edN" class="sub" style="overflow-wrap:anywhere"></p><label for="edAt" id="edAtT"></label><input type="range" id="edAt"><label for="edLen" id="edLenT"></label><input type="range" id="edLen"><label for="edVol" id="edVolT"></label><input type="range" id="edVol">
+  <p id="edErr" role="alert"></p><div class="row"><button id="edPlay" class="alt">Play</button><button id="edSave">Save clip</button></div><div class="row"><button id="edDrop" class="alt">Remove clip</button><button id="edNo" class="alt">Cancel</button></div></div>
+  <input type="file" id="clipIn" accept="audio/*,video/mp4" hidden></div></div>
 
 <div class="panel" id="results" hidden><div class="card">
   <h2 id="winT"></h2><p id="winS"></p><ul id="rows"></ul>

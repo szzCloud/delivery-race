@@ -108,7 +108,7 @@ for (const [n, [i0, i1, j0, j1]] of REG.entries()) {
 }
 // The circuits add their own power boxes and traffic
 for (const t of tracks) { for (const r of t.boxRows) for (const o of r.o) { const p = t.at(r.s, o); boxes.push({ i: bn++, x: p.x, y: p.y, z: p.z, tr: t.n }); } for (const c of t.traffic) cars.push({ id: cars.length, ...c }); }
-export { tracks }; export const live = { track: null };
+export { tracks }; export const live = { track: null, jam: 0.65 }; // jam: how much of the traffic is out, 0 to 1
 export function useTrack(n) { live.track = n === null ? null : tracks[n]; for (const c of cars) { c.x = c.z = 1e4; c.seg = 0; c.fly = -99; } }
 export const boxOn = b => (b.tr ?? null) === (live.track ? live.track.n : null);
 // Where every vehicle is depends only on the clock. One that a giant or a VIP hits goes spinning into the air and comes back down on its spot.
@@ -116,7 +116,7 @@ export const FLY_T = 2.6;
 export function moveCars(T) {
   const tn = live.track ? live.track.n : undefined;
   for (const c of cars) {
-    if (c.tr !== tn) continue; c.y = c.pitch = 0;
+    if (c.tr !== tn) continue; if (c.rk >= live.jam) { c.x = c.z = 1e4; c.up = false; continue; } c.y = c.pitch = 0;
     if (c.path) { const q = mod(c.s0 + c.v * T, c.len) / c.ds, i = Math.floor(q) % c.path.length, a = c.path[i], b = c.path[(i + 1) % c.path.length], f = q - Math.floor(q); c.x = a.x + (b.x - a.x) * f; c.y = a.y + (b.y - a.y) * f; c.z = a.z + (b.z - a.z) * f; c.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * f; c.pitch = a.pitch + (b.pitch - a.pitch) * f; }
     else { const s = mod(c.s0 + c.v * T, c.len); let k = c.seg; if (c.cum[k] > s) k = 0; while (c.cum[k + 1] < s) k++; c.seg = k; const a = c.pts[k], b = c.pts[k + 1], f = (s - c.cum[k]) / (c.cum[k + 1] - c.cum[k]); c.x = a[0] + (b[0] - a[0]) * f; c.z = a[1] + (b[1] - a[1]) * f; const y = Math.atan2(b[0] - a[0], b[1] - a[1]); c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)) * 0.2; }
     const u = (T - c.fly) / FLY_T; c.up = u >= 0 && u < 1; c.spin = c.up ? u : 0; if (c.up) c.y += 40 * u * (1 - u);
