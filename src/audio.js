@@ -1,17 +1,38 @@
-let ctx, noise, muted = false;
-export const unlock = () => { try { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch {} };
-export const toggleMute = () => (muted = !muted);
+let ctx, noise, effects, muted = false;
+export function unlock() {
+  try {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      effects = ctx.createGain();
+      effects.connect(ctx.destination);
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  } catch {}
+}
+// Lower the dhol, engine and effects under each reaction. Avoid abrupt gain changes.
+function mix(duck = false) {
+  if (!effects) return;
+  const t = ctx.currentTime;
+  effects.gain.cancelScheduledValues(t);
+  effects.gain.setTargetAtTime(muted ? 0 : duck ? 0.4 : 1, t, muted || duck ? 0.012 : 0.08);
+}
+export function toggleMute() {
+  muted = !muted;
+  if (muted) hush();
+  else { unlock(); mix(); }
+  return muted;
+}
 function tone(type, f0, f1, dur, vol, at = 0) {
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur);
+  o.connect(g).connect(effects); o.start(t); o.stop(t + dur);
 }
 function hiss(f, dur, vol, at = 0) {
   if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + at;
   s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(b).connect(g).connect(ctx.destination); s.start(t); s.stop(t + dur);
+  s.connect(b).connect(g).connect(effects); s.start(t); s.stop(t + dur);
 }
 const S = {
   bump: v => tone("triangle", 700, 1400, 0.12, 0.22 * v),
@@ -46,7 +67,7 @@ const S = {
 export function play(n, dist = 0) { if (!ctx || muted || ctx.state !== 'running') return; const v = 1 / (1 + dist / 14); if (v > 0.12) S[n]?.(v); }
 // The scooter's engine, and a small dhol beat that speeds up when you have the parcel
 let eng, eg, beatAt = 0, beatN = 0; export let music = true; export const setMusic = v => (music = v); export const isMuted = () => muted;
-export function engine(v, on) { if (!ctx || ctx.state !== 'running') return; if (!eng) { eng = ctx.createOscillator(); eg = ctx.createGain(); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; eng.type = 'sawtooth'; eg.gain.value = 0; eng.connect(f).connect(eg).connect(ctx.destination); eng.start(); } const t = ctx.currentTime; eng.frequency.setTargetAtTime(52 + Math.abs(v) * 5.2, t, 0.08); eg.gain.setTargetAtTime(on && !muted ? 0.035 + Math.min(0.03, Math.abs(v) * 0.0015) : 0, t, 0.1); }
+export function engine(v, on) { if (!ctx || ctx.state !== 'running') return; if (!eng) { eng = ctx.createOscillator(); eg = ctx.createGain(); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; eng.type = 'sawtooth'; eg.gain.value = 0; eng.connect(f).connect(eg).connect(effects); eng.start(); } const t = ctx.currentTime; eng.frequency.setTargetAtTime(52 + Math.abs(v) * 5.2, t, 0.08); eg.gain.setTargetAtTime(on && !muted ? 0.035 + Math.min(0.03, Math.abs(v) * 0.0015) : 0, t, 0.1); }
 export function beat(on, fast) { if (!ctx || muted || !music || !on || ctx.state !== 'running') { beatAt = 0; return; } const t = ctx.currentTime, d = fast ? 0.135 : 0.165; if (!beatAt || beatAt < t - 0.5) beatAt = t + 0.05; while (beatAt < t + 0.2) { const a = beatAt - t, k = 'D.tD.tDt'[beatN % 8], bar = (beatN >> 5) % 4; if (k === 'D') tone('sine', 118, 58, 0.17, 0.2, a); if (k === 't') { tone('triangle', 420, 330, 0.05, 0.07, a); hiss(2600, 0.03, 0.05, a); } if (beatN % 4 === 0) { const f = [147, 165, 196, 220, 196, 165, 147, 131][(beatN / 4 + bar * 3) % 8 | 0]; tone('sawtooth', f, f, 0.12, 0.028, a); } beatN++; beatAt += d; } }
 Object.assign(S, { boom: v => { hiss(180, 0.6, 1 * v); tone('sine', 120, 28, 0.6, 0.8 * v); hiss(1200, 0.2, 0.5 * v); }, whee: v => tone('sine', 500, 2600, 0.7, 0.12 * v), beep2: v => { for (const at of [0, 0.13]) tone('square', 610, 600, 0.09, 0.09 * v, at); }, zoom: v => { tone('sawtooth', 120, 700, 0.5, 0.08 * v); hiss(1500, 0.5, 0.25 * v); }, skid: v => hiss(2100, 0.22, 0.16 * v) });
 Object.assign(S, {
@@ -59,6 +80,27 @@ Object.assign(S, {
   grow: v => { for (let i = 0; i < 6; i++) tone('square', 150 + i * 70, 190 + i * 90, 0.09, 0.1 * v, i * 0.075); }, shrink: v => { for (let i = 0; i < 6; i++) tone('square', 900 - i * 110, 800 - i * 110, 0.08, 0.09 * v, i * 0.07); },
   dj: v => { for (let i = 0; i < 6; i++) { tone('sine', 130, 45, 0.18, 0.55 * v, i * 0.32); tone('sawtooth', [392, 440, 523, 440, 587, 523][i], [392, 440, 523, 440, 587, 523][i], 0.13, 0.08 * v, i * 0.32 + 0.16); } },
   tick: v => tone('square', 1100, 1100, 0.03, 0.05 * v), trick: v => { tone('triangle', 784, 1568, 0.12, 0.2 * v); tone('triangle', 1175, 2349, 0.14, 0.14 * v, 0.07); } });
-// Plays a clip the player added themselves
-let playing = null; export function hush() { try { playing?.stop(); } catch {} playing = null; }
-export function clip(buf, vol = 1, from = 0, len = 5) { if (!ctx || muted || ctx.state !== 'running') return; hush(); const s = playing = ctx.createBufferSource(), g = ctx.createGain(), l = Math.min(len, buf.duration - from), t = ctx.currentTime; s.buffer = buf; g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + Math.max(0, l - 0.06)); g.gain.linearRampToValueAtTime(0.0001, t + l); s.connect(g).connect(ctx.destination); s.start(t, from, l); }
+// One foreground voice. A new line replaces the old one, including phone speech.
+let playing = null;
+export function hush() {
+  try { playing?.stop(); } catch {}
+  try { window.speechSynthesis?.cancel(); } catch {}
+  playing = null;
+  mix();
+}
+export function clip(buf, vol = 1, from = 0, len = 5, preview = false) {
+  if (!ctx || (muted && !preview) || ctx.state === 'closed') return;
+  hush();
+  const s = playing = ctx.createBufferSource(), g = ctx.createGain();
+  const l = Math.min(len, buf.duration - from), t = ctx.currentTime;
+  s.buffer = buf;
+  mix(vol > 0);
+  s.onended = () => {
+    if (playing === s) { playing = null; mix(); }
+  };
+  g.gain.setValueAtTime(vol, t);
+  g.gain.setValueAtTime(vol, t + Math.max(0, l - 0.06));
+  g.gain.linearRampToValueAtTime(0.0001, t + l);
+  s.connect(g).connect(ctx.destination);
+  s.start(t, from, l);
+}

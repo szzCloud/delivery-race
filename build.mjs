@@ -1,7 +1,11 @@
 import { build } from 'esbuild';
 import fs from 'node:fs';
 const texFiles = { name: 'tex', setup(b) { b.onResolve({ filter: /^tex-files$/ }, () => ({ path: 'tex', namespace: 'tex' })); b.onLoad({ filter: /.*/, namespace: 'tex' }, () => { const d = 'src/tex', o = {}; for (const f of fs.readdirSync(d)) { const m = f.match(/^(\w+)\.webp$/); if (m) o[m[1]] = 'data:image/webp;base64,' + fs.readFileSync(d + '/' + f).toString('base64'); } return { contents: 'export default ' + JSON.stringify(o) }; }); } };
-const r = await build({ plugins: [texFiles], entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false, legalComments: 'none' });
+const cues = JSON.parse(fs.readFileSync('src/reactions/cues.json', 'utf8'));
+const audio = Object.fromEntries(Object.values(cues).flat().map(([id]) => [
+  id, fs.readFileSync('src/reactions/' + id + '.mp3').toString('base64')
+]));
+const r = await build({ define: { __MEME_AUDIO__: JSON.stringify(audio) }, plugins: [texFiles], entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false, legalComments: 'none' });
 const font = fs.readFileSync('node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2').toString('base64');
 const html = fs.readFileSync('src/index.html', 'utf8').replace('__FONT__', () => font).replace('__SCRIPT__', () => r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'));
 fs.mkdirSync('dist', { recursive: true }); const SITE = 'https://szzcloud.github.io/delivery-race/', say = 'Scooter races through Mumbai. Drift, throw chappals and knock your friends off. Up to 6 players on your phone, nothing to install.';

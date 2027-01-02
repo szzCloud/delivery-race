@@ -64,6 +64,21 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
 @media(max-height:560px) and (min-width:600px){.card.two{width:100%;max-width:900px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;padding:16px 22px}#menu .card.two{width:58%;min-width:560px;margin:auto 0}h1{font-size:44px}label,.lab{margin:9px 0 4px}.sub{margin:8px 0 6px;font-size:14.5px;line-height:1.3}.plate{margin:6px 0;padding:3px;font-size:28px}#mini{width:96px}#pos{left:calc(var(--sl) + 110px);font-size:64px}button{padding:12px 14px;font-size:17.5px}#menuBtn,#snd{font-size:15px;padding:10px 14px}#menu .row button{font-size:16px;padding:12px 8px}#board{font-size:14px;line-height:1.25}#tDrift{right:calc(var(--sr) + 124px);bottom:var(--sb);width:86px;height:86px}#tPow{right:calc(var(--sr) + 222px)}}
 @media(orientation:portrait) and (max-width:600px){#pos{left:var(--sl);top:calc(var(--st) - 10px);font-size:60px}#goal{max-width:none;width:calc(100% - 32px);top:calc(var(--st) + 54px)}#mapBox{top:calc(var(--st) + 126px)}#board{top:calc(var(--st) + 126px);width:154px}#note{top:calc(var(--st) + 290px);width:88vw}.touch #cap{left:16px;right:16px;bottom:calc(var(--sb) + 226px)}#mid{top:42%}#bar{width:150px}#tPow{right:var(--sr);bottom:calc(var(--sb) + 124px)}#tDrift{right:calc(var(--sr) + 98px);bottom:calc(var(--sb) + 102px)}#menu{background:linear-gradient(transparent 24%,rgba(16,10,44,.6))}#menu .card{margin:auto 0 0;padding-top:16px}#menu .sub{display:none}}
 .solo #create,.solo #joinBox{display:none}
+#sounds .card{padding-top:0}
+.sndHead,.sndMix,.sndTabs{display:flex;align-items:center;gap:14px}
+.sndHead{justify-content:space-between;position:sticky;top:calc(-1 * var(--st));background:#211940;z-index:2;margin:0 -12px;padding:14px 12px;border-radius:20px 20px 0 0}
+.sndHead button,.sndMix button,.sndTabs button{font-size:17px;padding:11px 17px}
+.sndMix{margin-top:10px}
+.sndMix label{margin:0;flex:1;min-width:0}
+#packVol{height:25px;display:block;accent-color:var(--yel);padding:0;touch-action:none}
+#packLevel{float:right;color:var(--yel)}
+#packToggle[aria-pressed=true]{background:var(--teal);color:var(--ink)}
+#packToggle[aria-pressed=false],.sndTabs button[aria-pressed=false]{background:rgba(255,255,255,.1);box-shadow:none;color:var(--dim)}
+#sounds .sub{font-size:14px;max-width:none;margin:8px 0 14px}
+.sndTabs{gap:6px}.sndTabs button{flex:1}
+#sounds li button:first-of-type{color:#ffdc79}
+#sounds li small{margin-top:2px}
+@media(max-width:480px){#sounds .card{padding:0 14px 10px}#sounds li button{padding:12px 10px}#sounds li{gap:6px;font-size:15px}.sndHead h2{font-size:28px}}
 </style>
 </head>
 <body>
@@ -104,8 +119,17 @@ ul{list-style:none;padding:0;margin:10px 0}li{display:flex;align-items:center;ga
 </div></div>
 
 <div class="panel" id="sounds" hidden><div class="card">
-  <div id="sndMain"><h2>Meme clips</h2><p class="sub" style="max-width:none">Add your own sound to any power or moment, up to 5 seconds each. The game shrinks them and keeps them on this device, so only you hear them. Use ones you made or are allowed to use. <span id="sndSum"></span></p>
-  <p id="sndErr" role="alert"></p><span class="lab">Powers</span><ul id="sndList"></ul><span class="lab">Moments</span><ul id="sndList2"></ul><button id="sndBack" style="width:100%">Done</button></div>
+  <div id="sndMain">
+    <div class="sndHead"><h2>Meme clips</h2><button id="sndBack">Done</button></div>
+    <div class="sndMix">
+      <button id="packToggle" aria-pressed="true">Memes on</button>
+      <label for="packVol">Volume <output id="packLevel"></output><input type="range" id="packVol" min="0" max="100" step="5"></label>
+    </div>
+    <p class="sub" id="sndSum" aria-live="polite"></p>
+    <div class="sndTabs"><button id="momentsTab" aria-controls="sndList2" aria-pressed="true">Moments</button><button id="powersTab" aria-controls="sndList" aria-pressed="false">Powers</button></div>
+    <p id="sndErr" role="alert"></p><ul id="sndList2"></ul><ul id="sndList" hidden></ul>
+    <p class="sub">Your own clips can be up to 5 seconds long and stay on this device. Use recordings you’re allowed to share.</p>
+  </div>
   <div id="edit" hidden><h2 id="edT"></h2><p id="edN" class="sub" style="overflow-wrap:anywhere"></p><label for="edAt" id="edAtT"></label><input type="range" id="edAt"><label for="edLen" id="edLenT"></label><input type="range" id="edLen"><label for="edVol" id="edVolT"></label><input type="range" id="edVol">
   <p id="edErr" role="alert"></p><div class="row"><button id="edPlay" class="alt">Play</button><button id="edSave">Save clip</button></div><div class="row"><button id="edDrop" class="alt">Remove clip</button><button id="edNo" class="alt">Cancel</button></div></div>
   <input type="file" id="clipIn" accept="audio/*,video/mp4" hidden></div></div>

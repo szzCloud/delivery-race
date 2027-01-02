@@ -43,6 +43,8 @@ export const MEMES = {
   police: ['Police stop you', 3, '', ['Sir, galti ho gayi!']],
   late: ['A VIP convoy picks you up', 3, '', ['Jaldi the late!']],
   pass: ['You overtake someone', 0, '', ['Chal, side mein chala!', 'Tata!']],
+  pick: ['You grab the parcel', 2, '', ['Mera parcel!']],
+  deliver: ['You deliver the parcel', 3, '', ['Paanch star!']],
   go: ['The race starts', 2, '', ['Bhaago! Order late hai!']],
   win: ['You win', 3, 'holed', ['It’s done, bro!']],
   last: ['You come last', 3, 'holed', ['Moye moye!']],

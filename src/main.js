@@ -10,6 +10,7 @@ import { ink } from './gfx.js';
 import { Post } from './post.js';
 import { wrapA } from './track.js';
 import * as A from './audio.js';
+import { defaults, loadReactions, nextReaction } from './reactions.js';
 import { MEMES, CLIP_MAX, clips, loadClips, readClip, saveClip, dropClip } from './memes.js';
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), now = () => performance.now() / 1000, r2 = n => Math.round(n * 100) / 100, r3 = n => Math.round(n * 1000) / 1000;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('panga.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('panga.' + k, JSON.stringify(v)); } catch {} } };
@@ -90,6 +91,11 @@ function finishHost() { const m = { t: 'end', g: G }; net?.all(m); finish(m.g); 
 const rank = g => [...players.values()].map(p => ({ ...info(p), ...(g.sc[p.id] || { d: 0, h: 0, k: 0, f: 0, p: 0 }) })).sort((a, b) => g.mode === 'race' ? (a.fin || 1e9) - (b.fin || 1e9) || b.p - a.p : (g.mode === 'deliver' ? b.d - a.d : 0) || b.h - a.h || b.k - a.k), clockOf = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
 function begin(m) {
+  A.hush();
+  said.clear();
+  quiet = level = 0;
+  clearTimeout(capT);
+  $('cap').textContent = '';
   t0 = now() - m.T; G = m.g; spawn = m; clearThings(); taken.fill(-99); phase = 'play'; live.jam = clamp(+(G.jam ?? 0.65), 0, 1); useTrack(G.mode === 'race' ? clamp(G.track | 0, 0, tracks.length - 1) : null); wasRank = 9; W.dress(live.track); passed = 0; pilot = { k: 1, lane: 0, skill: 0 }; wrongT = 0; setRoster(m.players); W.setMood(G.mood); bots.clear(); if (menuRider) { menuRider.dispose(); menuRider = null; }
   m.order.forEach((id, i) => { const p = players.get(id); if (p) place(p, i, id); }); if (host()) for (const [id, p] of players) if (isBot(id)) bots.set(id, { k: 0.93 + Math.random() * 0.06, lane: (Math.random() - 0.5) * 2.4, skill: Math.random() });
   mine = players.get(me).s; camYaw = mine.yaw; ready = false; show(null); $('hud').hidden = $('menuBtn').hidden = $('snd').hidden = false; $('touch').hidden = !isTouch; $('note').textContent = ''; $('pw').hidden = true; keys.clear(); steerPad = 0; board(); lastCount = 9; if (!isTouch) document.activeElement?.blur();
@@ -97,7 +103,12 @@ function begin(m) {
 let passed = 0, pilot = {}, wrongT = 0;
 function place(p, i) { if (live.track) { const s = G.sc[p.id]?.p ?? 0, q = live.track.at(s, i % 2 ? -2.6 : 2.6); p.s = S.makeActor(q.x, q.z, q.yaw, q.y); p.s.p = s; p.net = null; return figure(p); } const { x, z, yaw } = spawn.sp, b = 3.6 * (i >> 1), l = i % 2 ? -2.3 : 2.3; p.s = S.makeActor(x - Math.sin(yaw) * b + Math.cos(yaw) * l, z - Math.cos(yaw) * b - Math.sin(yaw) * l, yaw); p.net = null; figure(p); }
 function finish(g) {
-  if (phase !== 'play') return; G = g; phase = 'results'; clearThings(); const L = rank(g), w = L[0]; A.play('holed'); $('winT').textContent = w.id === me ? 'You win!' : `${w.name} wins!`; $('winS').textContent = g.mode === 'race' ? `${live.track.name}, ${g.n} laps` : g.mode === 'deliver' ? 'Most parcels delivered. Ties go to whoever carried longer.' : 'Longest time with the parcel.';
+  if (phase !== 'play') return;
+  const L = rank(g), w = L[0];
+  // A lap finisher already got a reaction at the line. Also cover timed-out riders and free roam.
+  const result = w.id === me ? 'win' : L[L.length - 1]?.id === me ? 'last' : null;
+  if (result && (g.mode !== 'race' || !g.sc[me]?.fin)) meme(result);
+  G = g; phase = 'results'; clearThings(); A.play('holed'); $('winT').textContent = w.id === me ? 'You win!' : `${w.name} wins!`; $('winS').textContent = g.mode === 'race' ? `${live.track.name}, ${g.n} laps` : g.mode === 'deliver' ? 'Most parcels delivered. Ties go to whoever carried longer.' : 'Longest time with the parcel.';
   $('rows').replaceChildren(...L.map((p, i) => { const li = document.createElement('li'), c = document.createElement('i'), s = document.createElement('span'), b = document.createElement('b'); c.style.background = COL[p.look]; s.textContent = `${i + 1}. ${p.id === me ? 'You' : p.name}`; b.textContent = g.mode === 'race' ? (p.fin ? clockOf(p.fin) : `${Math.round((g.n * live.track.len - p.p) / 10) * 10} m short`) + `, ${p.k} KO${p.k === 1 ? '' : 's'}` : (g.mode === 'deliver' ? `${p.d} parcel${p.d === 1 ? '' : 's'}, ` : '') + `${Math.round(p.h)}s, ${p.k} KO${p.k === 1 ? '' : 's'}`; b.className = 'lil'; li.append(c, s, b); return li; }));
   $('hud').hidden = $('touch').hidden = $('menuBtn').hidden = $('snd').hidden = true; $('again').hidden = $('lob').hidden = !host(); $('wait2').hidden = host(); show('results'); A.engine(0, false);
 }
@@ -127,9 +138,9 @@ function event(m) {
   if (m.k === 'naka') { if (!p) return; A.play('whistle', far(p.s)); A.play('siren', far(p.s)); note(`Police stopped ${nm(m.by, 1)} for going too fast`); p.fig?.talk('Sir, galti ho gayi!'); if (own && p.s.vip <= 0 && !saved(p)) p.s.slow = 2; if (m.by === me) { big('Police naka!'); meme('police'); } return; }
   if (m.k === 'lift') { if (own) { p.s.vip = 4.5; p.s.mode = S.RIDE; } if (m.by === me) { big('VIP convoy! Hold on'); meme('late', undefined, 'VIP hai!'); } else note(`A VIP convoy picked up ${nm(m.by)}`); if (p) A.play('siren', far(p.s)); return; }
   if (m.k === 'new') { big(G?.num >= G?.n && G.mode === 'deliver' ? 'Last parcel!' : 'New parcel!'); A.play('bell'); }
-  if (m.k === 'pick') { p?.fig?.talk(pick(LINES.pick)); A.play('coin'); if (m.by === me) { big(G.mode === 'deliver' ? 'You have it. Go!' : 'You have it. Run!'); speak(pick(LINES.pick)); buzz(80); } else note(`${nm(m.by)} grabbed the parcel`); }
+  if (m.k === 'pick') { p?.fig?.talk(pick(LINES.pick)); A.play('coin'); if (m.by === me) { big(G.mode === 'deliver' ? 'You have it. Go!' : 'You have it. Run!'); meme('pick', undefined, pick(LINES.pick)); buzz(80); } else note(`${nm(m.by)} grabbed the parcel`); }
   if (m.k === 'drop') { if (m.by === me) big('You dropped it!'); else big('Parcel is loose!'); A.play('nope'); }
-  if (m.k === 'deliver') { p?.fig?.talk(pick(LINES.deliver)); A.play('holed'); big(m.by === me ? 'Delivered!' : `${nm(m.by)} delivered it`); note(m.say); if (m.by === me) speak(pick(LINES.deliver)); if (p) spark.add(p.s.x, 2.5, p.s.z, 60, ['#ff2f7d', '#ffd21f', '#2fc6f0', '#35d07f', '#fff'], 7, 9, 1.3, 1.6); }
+  if (m.k === 'deliver') { p?.fig?.talk(pick(LINES.deliver)); A.play('holed'); big(m.by === me ? 'Delivered!' : `${nm(m.by)} delivered it`); note(m.say); if (m.by === me) meme('deliver', undefined, pick(LINES.deliver)); if (p) spark.add(p.s.x, 2.5, p.s.z, 60, ['#ff2f7d', '#ffd21f', '#2fc6f0', '#35d07f', '#fff'], 7, 9, 1.3, 1.6); }
 }
 function fromClient(id, m) {
   if (m.t === 'join') {
@@ -245,14 +256,36 @@ const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
 let voices = []; try { const f = () => (voices = speechSynthesis.getVoices().filter(v => /^(hi|en)[-_]IN/i.test(v.lang))); f(); speechSynthesis.onvoiceschanged = f; } catch {}
 const NOTES = ['#5fd08a', '#2f9e5c', '#ffd21f', '#c9f5d6'];
 function speak(t) { if (A.isMuted() || !voices.length) return; try { const u = new SpeechSynthesisUtterance(t); u.voice = voices.find(v => /^hi/i.test(v.lang)) || voices[0]; u.lang = u.voice.lang; u.rate = 1.25; u.pitch = 1.3; u.volume = 0.8; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} }
-let capT; function caption(text) { const c = $('cap'); c.textContent = text; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); clearTimeout(capT); capT = setTimeout(() => (c.textContent = ''), 2300); }
-// A funny moment. Its line goes on screen if nothing more important was just shown, with the player's own clip if they added one. voice: what the phone says when there is no clip
-const said = {}; let quiet = 0, level = 0; 
+let capT; function caption(text, duration = 0) { const c = $('cap'); c.textContent = text; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); clearTimeout(capT); capT = setTimeout(() => (c.textContent = ''), Math.max(2300, duration * 1000)); }
+// Each rider hears their own events. Keep nearby riders' speech bubbles and effects.
+const said = new Map();
+let quiet = 0, level = 0;
+let packOn = store.get('reactions', true);
+let packVolume = store.get('reactionVolume', 0.85);
 function meme(k, p = players.get(me), voice = '') {
-  const M = MEMES[k]; if (!M || !p || phase !== 'play') return; const own = p.id === me, n = now(), C = own && clips[k], [, rank, sound, L] = M, l = pick(L);
-  if (sound && !C) A.play(sound, own ? 0 : far(p.s)); if (!own) { if (far(p.s) < 45) p.fig?.talk(l); return; } if (voice && !C) speak(voice);
-  if (n - (said[k] ?? -99) < (rank > 2 ? 1 : 4) || n < quiet && rank <= level) return; said[k] = n; level = rank; quiet = n + (C ? C.buf.duration : rank > 1 ? 2.1 : 1.6); caption(l); if (C) A.clip(C.buf, C.vol);
+  const M = MEMES[k];
+  if (!M || !p || phase !== 'play') return;
+  const own = p.id === me, [, priority, sound, lines] = M;
+  const custom = clips[k], n = now();
+  const rank = k === 'win' || k === 'last' ? 5 : k === 'ko' || k === 'shoehit' ? 3 : priority;
+  if (sound && (!own || !custom)) A.play(sound, own ? 0 : far(p.s));
+  if (!own) {
+    if (far(p.s) < 45) p.fig?.talk(pick(lines));
+    return;
+  }
+  // Leave space after each joke. Results always beat incidental effects.
+  const repeat = rank >= 3 ? 2 : rank < 2 ? 8 : 4;
+  if (n - (said.get(k) ?? -99) < repeat || (n < quiet && rank <= level)) return;
+  const builtIn = !custom && packOn && nextReaction(k);
+  const current = custom || builtIn;
+  said.set(k, n);
+  level = rank;
+  quiet = n + (current ? Math.max(1.65, current.buf.duration + 0.65) : rank > 1 ? 2.1 : 1.6);
+  caption(builtIn ? builtIn.name : pick(lines), current?.buf.duration);
+  if (current) A.clip(current.buf, custom ? custom.vol : packVolume);
+  else if (voice) { A.hush(); speak(voice); }
 }
+
 
 // ---------- Every frame ----------
 const goalPoint = () => !G || G.st === 'none' ? PLACES[G?.pick || 0] : G.st === 'road' ? { x: G.x, z: G.z } : G.by === me && G.mode === 'deliver' ? PLACES[G.drop] : players.get(G.by)?.s || G;
@@ -344,25 +377,120 @@ function drawLobby() {
   $('how').replaceChildren(...K.flatMap(([a, b]) => { const x = document.createElement('b'), y = document.createElement('span'); x.textContent = a; y.textContent = b; return [x, y]; }));
 }
 // ---------- Clips panel: a slot for every power and every funny moment ----------
-let from = 'menu', edit = null; const openSounds = () => { A.unlock(); from = phase === 'lobby' ? 'lobby' : 'menu'; $('sndErr').textContent = ''; closeEdit(); show('sounds'); };
-const kb = n => n < 1024 ? '1 KB' : Math.round(n / 1024) + ' KB', secs = n => n.toFixed(1) + ' s';
-function drawSounds() {
-  const row = ([k, M]) => { const li = document.createElement('li'), t = document.createElement('span'), a = document.createElement('b'), s = document.createElement('small'), C = clips[k], el = (n, f, l) => { const b = document.createElement('button'); b.textContent = n; b.className = 'alt'; b.setAttribute('aria-label', l + ': ' + M[0]); b.onclick = f; return b; }; a.textContent = (ICON[k] ? ICON[k] + ' ' : '') + M[0]; s.textContent = C ? `${C.name}, ${secs(C.buf.duration)}, ${kb(C.size)}` : M[3].join(' / '); t.append(a, s); li.append(t);
-    if (C) li.append(el('Play', () => A.clip(C.buf, C.vol), 'Play your clip'), el('Adjust', () => openEdit(k, C.name, C.buf, C), 'Adjust your clip')); else li.append(el('Add clip', () => { const i = $('clipIn'); i.value = ''; i.onchange = async () => { const f = i.files[0]; if (!f) return; $('sndErr').textContent = ''; try { openEdit(k, f.name, await readClip(f)); } catch (e) { $('sndErr').textContent = e.message; } }; i.click(); }, 'Add your own clip')); return li; };
-  const E = Object.entries(MEMES); $('sndList').replaceChildren(...E.filter(([k]) => S.POWERS[k]).map(row)); $('sndList2').replaceChildren(...E.filter(([k]) => !S.POWERS[k]).map(row)); const all = Object.values(clips); $('sndSum').textContent = all.length ? `${all.length} clip${all.length > 1 ? 's' : ''}, ${kb(all.reduce((n, c) => n + c.size, 0))} in all.` : '';
+let from = 'menu', edit = null, scrollBeforeEdit = 0;
+const openSounds = () => {
+  A.unlock();
+  from = phase === 'lobby' ? 'lobby' : 'menu';
+  $('sndErr').textContent = '';
+  scrollBeforeEdit = 0;
+  closeEdit();
+  show('sounds');
+  $('sounds').scrollTop = 0;
+};
+const secs = n => n.toFixed(1) + ' s';
+function drawMix() {
+  $('packToggle').setAttribute('aria-pressed', packOn);
+  $('packToggle').textContent = packOn ? 'Memes on' : 'Memes off';
+  $('packVol').value = Math.round(packVolume * 100);
+  $('packLevel').textContent = $('packVol').value + '%';
 }
-function closeEdit() { edit = null; A.hush(); $('edit').hidden = true; $('sndMain').hidden = false; drawSounds(); }
+$('packToggle').onclick = () => {
+  A.hush();
+  packOn = !packOn;
+  store.set('reactions', packOn);
+  drawMix();
+};
+$('packVol').oninput = () => {
+  packVolume = Number($('packVol').value) / 100;
+  store.set('reactionVolume', packVolume);
+  drawMix();
+};
+function tab(powers) {
+  A.hush();
+  $('sndList').hidden = !powers;
+  $('sndList2').hidden = powers;
+  $('powersTab').setAttribute('aria-pressed', powers);
+  $('momentsTab').setAttribute('aria-pressed', !powers);
+  $('sounds').scrollTop = 0;
+}
+$('powersTab').onclick = () => tab(true);
+$('momentsTab').onclick = () => tab(false);
+function chooseFile(k) {
+  A.hush();
+  const i = $('clipIn');
+  i.value = '';
+  i.onchange = async () => {
+    const file = i.files[0];
+    if (!file) return;
+    $('sndErr').textContent = '';
+    try {
+      const buf = await readClip(file);
+      if (!$('sounds').hidden) openEdit(k, file.name, buf);
+    } catch (e) { $('sndErr').textContent = e.message; $('sounds').scrollTop = 0; }
+  };
+  i.click();
+}
+function preview(buf, volume, start = 0, length = 5) {
+  A.unlock();
+  A.clip(buf, volume, start, length, true);
+}
+function drawSounds() {
+  drawMix();
+  const row = ([k, M]) => {
+    const li = document.createElement('li'), t = document.createElement('span');
+    const a = document.createElement('b'), s = document.createElement('small');
+    const custom = clips[k], list = custom ? [custom] : defaults[k] || [];
+    const button = (name, action) => {
+      const b = document.createElement('button');
+      b.textContent = name;
+      b.className = 'alt';
+      b.setAttribute('aria-label', name + ': ' + M[0]);
+      b.onclick = action;
+      li.append(b);
+    };
+    li.dataset.cue = k;
+    a.textContent = (ICON[k] ? ICON[k] + ' ' : '') + M[0];
+    let i = 0;
+    const describe = c => {
+      s.textContent = (custom ? 'Yours · ' : list.length > 1 ? (i + 1) + '/' + list.length + ' · ' : '') + c.name + ' · ' + secs(c.buf.duration);
+    };
+    t.append(a, s);
+    li.append(t);
+    if (list.length) {
+      describe(list[0]);
+      button('Play', () => {
+        const c = list[i];
+        describe(c);
+        preview(c.buf, custom ? c.vol : packVolume);
+        i = (i + 1) % list.length;
+      });
+    } else s.textContent = M[3][0];
+    if (custom) button('Adjust', () => openEdit(k, custom.name, custom.buf, custom));
+    else button(list.length ? 'Replace' : 'Add clip', () => chooseFile(k));
+    return li;
+  };
+  const all = Object.entries(MEMES);
+  const first = ['go', 'ko', 'down', 'police', 'pass', 'win', 'last'];
+  const position = k => first.includes(k) ? first.indexOf(k) : first.length;
+  $('sndList').replaceChildren(...all.filter(([k]) => S.POWERS[k]).map(row));
+  $('sndList2').replaceChildren(...all.filter(([k]) => !S.POWERS[k])
+    .sort(([a], [b]) => position(a) - position(b)).map(row));
+  const n = Object.values(defaults).flat().length;
+  $('sndSum').textContent = n ? n + ' built-in clips. Tap Play again to hear alternate lines. Your clips take priority.' : 'Your own clips take priority on this device.';
+}
+function closeEdit() { edit = null; A.hush(); $('edit').hidden = true; $('sndMain').hidden = false; drawSounds(); $('sounds').scrollTop = scrollBeforeEdit; }
 function openEdit(k, name, buf, old = null) {
+  A.hush(); scrollBeforeEdit = $('sounds').scrollTop;
   const d = buf.duration, l = Math.min(CLIP_MAX.secs, d); edit = { k, name, buf, old, at: 0, len: l, vol: old?.vol ?? 1 }; $('sndMain').hidden = true; $('edit').hidden = false; $('edT').textContent = MEMES[k][0]; $('edN').textContent = name; $('edErr').textContent = ''; $('edDrop').hidden = !old;
   for (const [id, min, max, v] of [['edAt', 0, Math.max(0, d - 0.3), 0], ['edLen', Math.min(0.3, l), l, l], ['edVol', 0.1, 1.5, edit.vol]]) Object.assign($(id), { min, max, step: 0.05, value: v }); drawEdit(); $('sounds').scrollTop = 0;
 }
 function drawEdit() { const e = edit, d = e.buf.duration; e.at = +$('edAt').value; e.len = Math.min(+$('edLen').value, d - e.at, CLIP_MAX.secs); e.vol = +$('edVol').value; $('edAtT').textContent = `Start at ${secs(e.at)} of ${secs(d)}`; $('edLenT').textContent = `Length ${secs(e.len)}`; $('edVolT').textContent = `Volume ${Math.round(e.vol * 100)}%`; }
-for (const i of ['edAt', 'edLen', 'edVol']) $(i).oninput = drawEdit; $('edPlay').onclick = () => A.clip(edit.buf, edit.vol, edit.at, edit.len); $('edNo').onclick = closeEdit; $('edDrop').onclick = async () => { await dropClip(edit.k); closeEdit(); };
-$('edSave').onclick = async () => { const e = edit, b = $('edSave'); A.hush(); b.disabled = $('edPlay').disabled = $('edNo').disabled = $('edDrop').disabled = true; b.textContent = 'Shrinking…'; const w = await saveClip(e).catch(() => 'That didn’t save. Try again.'); b.disabled = $('edPlay').disabled = $('edNo').disabled = $('edDrop').disabled = false; b.textContent = 'Save clip'; if (w && !clips[e.k]) { $('edErr').textContent = w; return; } closeEdit(); $('sndErr').textContent = w; };
+for (const i of ['edAt', 'edLen', 'edVol']) $(i).oninput = drawEdit; $('edPlay').onclick = () => preview(edit.buf, edit.vol, edit.at, edit.len); $('edNo').onclick = closeEdit; $('edDrop').onclick = async () => { await dropClip(edit.k); closeEdit(); };
+$('edSave').onclick = async () => { const e = edit, b = $('edSave'); A.hush(); b.disabled = $('edPlay').disabled = $('edNo').disabled = $('edDrop').disabled = true; b.textContent = 'Shrinking…'; const w = await saveClip(e).catch(() => 'That didn’t save. Try again.'); b.disabled = $('edPlay').disabled = $('edNo').disabled = $('edDrop').disabled = false; b.textContent = 'Save clip'; if (w && (!clips[e.k] || clips[e.k] === e.old)) { $('edErr').textContent = w; return; } closeEdit(); $('sndErr').textContent = w; };
 $('sndBtn').onclick = $('sndBtn2').onclick = openSounds; $('sndBack').onclick = () => { A.hush(); show(from); };
 const myName = () => { const n = $('name').value.trim().slice(0, 14) || 'Rider'; store.set('name', $('name').value.trim()); return n; }, self = id => ({ id, name: myName(), look: look0, hat: hat0, brand: brand0 });
 const goFull = () => { if (!isTouch || q.has('test')) return; try { document.documentElement.requestFullscreen?.()?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {} }, awake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
-function hideRide() { $('hud').hidden = $('touch').hidden = true; $('menuBtn').hidden = $('snd').hidden = phase !== 'play'; for (const p of players.values()) { p.fig?.dispose(); p.fig = null; } clearThings(); A.engine(0, false); try { speechSynthesis.cancel(); } catch {} }
+function hideRide() { A.hush(); $('hud').hidden = $('touch').hidden = true; $('menuBtn').hidden = $('snd').hidden = phase !== 'play'; for (const p of players.values()) { p.fig?.dispose(); p.fig = null; } clearThings(); A.engine(0, false); }
 function leave() { const n = net; net = null; phase = 'menu'; hideRide(); players.clear(); bots.clear(); mine = null; G = null; useTrack(null); W.dress(null); solo = false; n?.close(); busy(); $('err').hidden = true; show('menu'); }
 // The lobby shows the chosen circuit going by. That also gets it built before the race starts.
 let stageT = 0; function stage() { clearTimeout(stageT); stageT = setTimeout(() => { if (phase !== 'lobby') return; const n = set.mode === 'race' ? clamp(set.track | 0, 0, tracks.length - 1) : null; live.jam = set.jam ?? 0.65; useTrack(n); W.dress(live.track); W.setMood(set.mood); }, 60); }
@@ -378,11 +506,14 @@ setInterval(() => { if (!net || phase !== 'play' || !mine) return; if (net.host)
 setInterval(() => { if (net) net.host ? net.all({ t: 'k', T: T() }) : net.send(0, { t: 'k' }); }, 1000);
 
 (async () => {
-  loadClips(); try { await document.fonts.load('40px Lilita'); } catch {} W.initWorld(scene, renderer, post, isTouch); spark = W.sparks(scene); FX = makeFx(scene); guideLine = W.guide(scene); parcel = parcelMesh(); parcel.scale.setScalar(1.6); scene.add(parcel);
+  Promise.allSettled([loadClips(), loadReactions()]).then(() => {
+    if (!$('sounds').hidden && !edit) drawSounds();
+  });
+  try { await document.fonts.load('40px Lilita'); } catch {} W.initWorld(scene, renderer, post, isTouch); spark = W.sparks(scene); FX = makeFx(scene); guideLine = W.guide(scene); parcel = parcelMesh(); parcel.scale.setScalar(1.6); scene.add(parcel);
   const bm = (c, r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 60, 20, 1, true).translate(0, 30, 0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, fog: false })); scene.add(m); return m; }; beam = bm('#ffd02e', 1.4); dropBeam = bm('#35e07f', 5);
   marker = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.1, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ff4438', depthTest: false, fog: false })); marker.renderOrder = 5; scene.add(marker); const { model } = await import('./models.js'); customer = model('commuter1'); customer.scale.setScalar(1.35); scene.add(customer);
   $('name').value = store.get('name', ''); drawMenu(); if (location.hash.length > 4) { $('code').value = cleanCode(location.hash.slice(1)); } $('load').hidden = true; show('menu'); W.setMood(set.mood);
   let last = now(), slow = 0, fr = 0, late = 0; const frame = () => { requestAnimationFrame(frame); const n = now(), raw = n - last, dt = Math.min(0.1, raw); last = n; for (let left = dt; left > 0.0001; left -= 1 / 60) step(Math.min(left, 1 / 60)); render(dt);
     if (phase === 'play' && raw < 0.25) { slow += raw; if (raw > 0.024) late++; if (++fr === 90) { if (late > 54) pace(slow / 90); slow = late = fr = 0; } } };
-  if (q.has('test')) window.__pp = { post, clips, meme, A, MEMES, pace, get steps() { return steps; }, get scale() { return scale; }, draw: () => post.render(scene, cam), drive(i) { driven = i; if (i.trick) S.trick(mine, (n, d) => fx(players.get(me), n, d)); if (i.punch) punch(players.get(me)); if (i.use) usePower(players.get(me)); i.trick = i.punch = i.use = false; }, step, render, players, bots, get G() { return G; }, get mine() { return mine; }, get phase() { return phase; }, get me() { return me; }, T, S, renderer, keys, punch, usePower, power, cam, set, scene, tracks, live, racers, rubber, W, useTrack, FX, launch, boxes, cars, get list() { return list; }, skip: s => (t0 -= s) }; if (!q.has('noloop')) frame();
+  if (q.has('test')) window.__pp = { post, clips, defaults, meme, A, MEMES, pace, get steps() { return steps; }, get scale() { return scale; }, draw: () => post.render(scene, cam), drive(i) { driven = i; if (i.trick) S.trick(mine, (n, d) => fx(players.get(me), n, d)); if (i.punch) punch(players.get(me)); if (i.use) usePower(players.get(me)); i.trick = i.punch = i.use = false; }, step, render, players, bots, get G() { return G; }, get mine() { return mine; }, get phase() { return phase; }, get me() { return me; }, T, S, renderer, keys, punch, usePower, power, cam, set, scene, tracks, live, racers, rubber, W, useTrack, FX, launch, boxes, cars, get list() { return list; }, skip: s => (t0 -= s) }; if (!q.has('noloop')) frame();
 })();

@@ -1,0 +1,340 @@
+{
+  "shoe": [
+    [
+      "shoe1",
+      "80 hazaar ke shoes!"
+    ]
+  ],
+  "shoehit": [
+    [
+      "shoehit1",
+      "Tera ghar jaayenga isme!"
+    ]
+  ],
+  "paisa": [
+    [
+      "paisa1",
+      "Paisa hi paisa hoga!"
+    ]
+  ],
+  "nariyal": [
+    [
+      "nariyal1",
+      "FAHHH!"
+    ]
+  ],
+  "nariyal3": [
+    [
+      "nariyal31",
+      "Ab taiyaari ho gayi hai!"
+    ]
+  ],
+  "bomb": [
+    [
+      "bomb1",
+      "Ab tu gaya, beta!"
+    ]
+  ],
+  "kela": [
+    [
+      "kela1",
+      "Kaisa laga mera mazaak?"
+    ]
+  ],
+  "gulaal": [
+    [
+      "gulaal1",
+      "Hahaha!"
+    ]
+  ],
+  "challan": [
+    [
+      "challan1",
+      "Ruko zara, sabar karo!"
+    ]
+  ],
+  "jhadu": [
+    [
+      "jhadu1",
+      "Tu toh gaya, bete!"
+    ]
+  ],
+  "vip": [
+    [
+      "vip1",
+      "Jaldi wahan se hato!"
+    ]
+  ],
+  "aloo": [
+    [
+      "aloo1",
+      "Aloo le lo!"
+    ]
+  ],
+  "dj": [
+    [
+      "dj1",
+      "Tunak tunak!"
+    ]
+  ],
+  "nazar": [
+    [
+      "nazar1",
+      "Hahaha!"
+    ]
+  ],
+  "bhutni": [
+    [
+      "bhutni1",
+      "I am sorry, toke morte hobe!"
+    ]
+  ],
+  "frozen": [
+    [
+      "frozen1",
+      "Bhai, yahan pe kya ho raha hai?"
+    ]
+  ],
+  "poor": [
+    [
+      "poor1",
+      "Toh usse mera kya fayda?"
+    ]
+  ],
+  "block": [
+    [
+      "block1",
+      "Achha?"
+    ]
+  ],
+  "punch": [
+    [
+      "punch1",
+      "Hatt!"
+    ]
+  ],
+  "punched": [
+    [
+      "punched1",
+      "Arre bhai bhai bhai!"
+    ],
+    [
+      "punched2",
+      "Arre bhai, yeh toh peeche pad gaya!"
+    ]
+  ],
+  "ko": [
+    [
+      "ko1",
+      "Khatam! Bye bye! Tata!"
+    ],
+    [
+      "ko2",
+      "Khel khatam!"
+    ]
+  ],
+  "down": [
+    [
+      "down1",
+      "Oye mummy re!"
+    ],
+    [
+      "down2",
+      "Hey Bhagwan, kya zulm hai!"
+    ]
+  ],
+  "hole": [
+    [
+      "hole1",
+      "Aayein?"
+    ],
+    [
+      "hole2",
+      "Oh no!"
+    ]
+  ],
+  "jcb": [
+    [
+      "jcb1",
+      "Ghar ghar ghar… dhadaam!"
+    ]
+  ],
+  "traffic": [
+    [
+      "traffic1",
+      "Is sajjan ko kya takleef hai bhai?"
+    ],
+    [
+      "traffic2",
+      "Kya kar raha hai yaar tu?"
+    ],
+    [
+      "traffic3",
+      "Arre baap re!"
+    ]
+  ],
+  "cow": [
+    [
+      "cow1",
+      "Moo!"
+    ]
+  ],
+  "train": [
+    [
+      "train1",
+      "Hey Hari Ram!"
+    ]
+  ],
+  "wall": [
+    [
+      "wall1",
+      "Bruh"
+    ],
+    [
+      "wall2",
+      "DHADAAM!"
+    ],
+    [
+      "wall3",
+      "Kuch bhi!"
+    ]
+  ],
+  "flat": [
+    [
+      "flat1",
+      "Emotional damage!"
+    ]
+  ],
+  "jump": [
+    [
+      "jump1",
+      "Helicopter helicopter!"
+    ],
+    [
+      "jump2",
+      "Cameraman, jaldi focus karo!"
+    ]
+  ],
+  "trick": [
+    [
+      "trick1",
+      "Wah, kya scene hai!"
+    ],
+    [
+      "trick2",
+      "Kya baat hai, sir!"
+    ]
+  ],
+  "boost": [
+    [
+      "boost1",
+      "Chal chal chal!"
+    ],
+    [
+      "boost2",
+      "Yippee!"
+    ]
+  ],
+  "vada": [
+    [
+      "vada1",
+      "Mirchi lagi kya?"
+    ]
+  ],
+  "ghee": [
+    [
+      "ghee1",
+      "System phaad denge!"
+    ]
+  ],
+  "gheeout": [
+    [
+      "gheeout1",
+      "Ghee khatam!"
+    ]
+  ],
+  "tiny": [
+    [
+      "tiny1",
+      "Yeh kya hai?"
+    ]
+  ],
+  "naacho": [
+    [
+      "naacho1",
+      "Dhol bajao!"
+    ]
+  ],
+  "rocket": [
+    [
+      "rocket1",
+      "Bhaag, aur bhaag!"
+    ]
+  ],
+  "chappal": [
+    [
+      "chappal1",
+      "Mummy ka brahmastra!"
+    ]
+  ],
+  "police": [
+    [
+      "police1",
+      "Pols aa gayi, pols!"
+    ]
+  ],
+  "late": [
+    [
+      "late1",
+      "Bhaiya, rok lo!"
+    ]
+  ],
+  "pass": [
+    [
+      "pass1",
+      "Hatt!"
+    ],
+    [
+      "pass2",
+      "Maza aaya!"
+    ]
+  ],
+  "go": [
+    [
+      "go1",
+      "Abhi maza aayega na bhidu!"
+    ],
+    [
+      "go2",
+      "One, two, three… bhaago!"
+    ]
+  ],
+  "win": [
+    [
+      "win1",
+      "Siuuu!"
+    ],
+    [
+      "win2",
+      "Ram Ram bhaiyo! System phaad denge!"
+    ]
+  ],
+  "last": [
+    [
+      "last1",
+      "Moye moye!"
+    ]
+  ],
+  "pick": [
+    [
+      "pick1",
+      "Ram Ram bhaiyo!"
+    ]
+  ],
+  "deliver": [
+    [
+      "deliver1",
+      "Shabash beta!"
+    ]
+  ]
+}
